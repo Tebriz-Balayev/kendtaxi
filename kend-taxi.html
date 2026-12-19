@@ -1,0 +1,3398 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KƏND TAXİ — Yerli taksi sifariş platforması</title>
+  <style>
+    /* =========================================
+       RESET & DESIGN TOKENS
+    ========================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg-outer: #040405;
+      --bg-app: #0a0a0a;
+      --bg-card: #141416;
+      --bg-card-2: #1c1c20;
+      --border: #27272c;
+      --border-soft: #1f1f23;
+      --text-main: #f5f5f7;
+      --text-muted: #9898a3;
+      --text-dim: #666670;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --blue: #38bdf8;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-outer);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    /* Centered mobile frame for desktop browser */
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      background: var(--bg-app);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 0 1px #18181b, 0 24px 80px rgba(0, 0, 0, 0.85);
+      overflow-x: hidden;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* Scrollable content inside screens */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      padding-bottom: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .driver-scroll {
+      padding-bottom: 116px;
+    }
+
+    /* =========================================
+       HEADER
+    ========================================= */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(10, 10, 10, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .header-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+
+    .header-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .btn-exit {
+      background: var(--bg-card);
+      color: #d4d4d8;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn-exit:hover {
+      background: var(--bg-card-2);
+      border-color: #3f3f46;
+      color: #fff;
+    }
+
+    /* Header Menu Dropdown */
+    .menu-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .menu-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      width: 205px;
+      background: #16161a;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 40;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+    }
+
+    .menu-dropdown.open {
+      display: flex;
+    }
+
+    .menu-item {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.14s, color 0.14s;
+    }
+
+    .menu-item:hover {
+      background: var(--bg-card-2);
+    }
+
+    .menu-item.danger {
+      color: #fca5a5;
+    }
+
+    .menu-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 4px;
+    }
+
+    /* =========================================
+       1. SPLASH / ROLE SELECTION SCREEN
+    ========================================= */
+    .splash-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 32px 20px 24px;
+    }
+
+    .splash-hero {
+      text-align: center;
+      margin-bottom: 34px;
+    }
+
+    .splash-title {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .splash-subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .role-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .role-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      color: var(--text-main);
+      transition: transform 0.14s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .role-card:hover {
+      background: var(--bg-card-2);
+      border-color: #3f3f46;
+    }
+
+    .role-card:active {
+      transform: scale(0.97);
+    }
+
+    .role-card.passenger:hover {
+      border-color: rgba(34, 197, 94, 0.55);
+    }
+
+    .role-card.driver:hover {
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    .role-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .role-card.passenger .role-icon {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .role-card.driver .role-icon {
+      background: var(--amber-bg);
+      color: var(--amber);
+    }
+
+    .role-name {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .role-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .splash-footer {
+      text-align: center;
+      padding: 16px;
+    }
+
+    .version-tap {
+      display: inline-block;
+      font-size: 12px;
+      color: #3f3f46;
+      letter-spacing: 0.5px;
+      padding: 8px 16px;
+      cursor: pointer;
+      user-select: none;
+      border-radius: 99px;
+      transition: color 0.15s;
+    }
+
+    .version-tap:active {
+      color: #71717a;
+    }
+
+    /* =========================================
+       CARDS, INPUTS, CHIPS, BUTTONS
+    ========================================= */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .option-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: #0f0f12;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .option-row.selected {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.06);
+    }
+
+    .option-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: #1c1c21;
+      color: var(--text-muted);
+    }
+
+    .option-icon.green {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .option-icon.neutral {
+      background: #232329;
+      color: #e4e4e7;
+    }
+
+    .option-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .option-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .option-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-green {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .badge-amber {
+      background: var(--amber-bg);
+      color: var(--amber);
+    }
+
+    .badge-red {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    .badge-gray {
+      background: #27272c;
+      color: #a1a1aa;
+    }
+
+    .badge-blue {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--blue);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .text-input, .select-input {
+      width: 100%;
+      background: #0b0b0d;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      font-size: 14px;
+      padding: 12px 13px;
+      outline: none;
+      font-family: inherit;
+      transition: border-color 0.15s;
+    }
+
+    .text-input.with-icon {
+      padding-left: 38px;
+    }
+
+    .text-input:focus, .select-input:focus {
+      border-color: var(--green);
+    }
+
+    .text-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      background: #0e0e11;
+      border: 1px solid var(--border);
+      color: #d4d4d8;
+      border-radius: 99px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .chip:hover {
+      background: var(--bg-card-2);
+      border-color: #52525b;
+      color: #fff;
+    }
+
+    /* Interactive Dark Village SVG Map */
+    .map-container {
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0d1117;
+      position: relative;
+    }
+
+    .map-svg {
+      display: block;
+      width: 100%;
+      height: 170px;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    .driver-map-svg {
+      display: block;
+      width: 100%;
+      height: 186px;
+      background: #0c1016;
+    }
+
+    .map-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 11px;
+      background: #101216;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      gap: 8px;
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .coord-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    /* Fare Row */
+    .fare-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    .fare-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .fare-value {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--green);
+      letter-spacing: -0.5px;
+    }
+
+    /* Driver Card Block (Only after accept/queue) */
+    .sample-card {
+      background: #18181c;
+      border: 1px solid #2e2e36;
+      border-radius: var(--radius-md);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .sample-card-top {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .sample-card-driver {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .sample-card-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #e4e4e7;
+      letter-spacing: 1px;
+    }
+
+    /* Circular Avatar */
+    .avatar-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      color: var(--text-main);
+      font-size: 17px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .avatar-circle.lg {
+      width: 72px;
+      height: 72px;
+      font-size: 24px;
+    }
+
+    .avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .avatar-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* Primary & Secondary Buttons */
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--green);
+      color: #052e16;
+    }
+
+    .btn-primary:hover {
+      background: #34d399;
+    }
+
+    .btn-amber {
+      background: var(--amber);
+      color: #1c1100;
+    }
+
+    .btn-amber:hover {
+      background: #fbbf24;
+    }
+
+    .btn-danger {
+      background: var(--red-bg);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: #e4e4e7;
+      border: 1px solid #3f3f46;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .btn-outline:hover {
+      background: #27272c;
+    }
+
+    .btn-sm {
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 10px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Live Ride Status Card */
+    .status-card {
+      background: #111814;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .status-card.pending {
+      background: #18140d;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .status-card.queued {
+      background: #10161e;
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    .status-card.rejected {
+      background: #1a1010;
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    /* Auto-dismiss animation for cancelled / rejected passenger ride cards */
+    .status-card.dismissing {
+      overflow: hidden;
+      opacity: 0;
+      max-height: 0;
+      margin-bottom: 0 !important;
+      padding-top: 0;
+      padding-bottom: 0;
+      border-width: 0;
+      transform: translateY(-28px);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.3s ease,
+                  max-height 0.4s ease,
+                  padding 0.36s ease,
+                  margin 0.36s ease,
+                  border-width 0.3s ease;
+    }
+
+    .status-route {
+      font-size: 13px;
+      color: #d4d4d8;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Highlight Banner for Next Queued Ride */
+    .next-ride-banner {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(34, 197, 94, 0.14));
+      border: 1.5px solid var(--amber);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: fadeSlide 0.25s ease-out;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Driver Switcher in Top Bar */
+    .driver-select {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      outline: none;
+      max-width: 190px;
+      flex: 1;
+    }
+
+    /* Empty State */
+    .empty-box {
+      text-align: center;
+      padding: 20px 12px;
+      color: var(--text-dim);
+      font-size: 13px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    /* Driver Request / Queue Item */
+    .ride-item {
+      background: #0f0f12;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .ride-item.selectable {
+      cursor: pointer;
+    }
+
+    .ride-item.selectable:hover {
+      border-color: #3f3f46;
+      background: #141419;
+    }
+
+    .ride-item.selected-ride {
+      border-color: var(--blue);
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    .ride-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ride-item-meta {
+      font-size: 12.5px;
+      color: #d4d4d8;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    /* Unified Incoming Ride Card with Embedded Map */
+    .incoming-card {
+      background: #111115;
+      border: 1px solid #2b2b33;
+      border-radius: var(--radius-lg);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .incoming-card.selected-ride {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+
+    .incoming-map-svg {
+      display: block;
+      width: 100%;
+      height: 148px;
+      background: #0c1016;
+    }
+
+    .passenger-live-map-svg {
+      display: block;
+      width: 100%;
+      height: 162px;
+      background: #0c1016;
+    }
+
+    /* =========================================
+       SLIDE-TO-TOGGLE ONLINE/OFFLINE BUTTON
+    ========================================= */
+    .slide-dock {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 430px;
+      padding: 12px 18px 18px;
+      background: linear-gradient(to top, #0a0a0a 75%, rgba(10, 10, 10, 0));
+      z-index: 25;
+      display: none;
+    }
+
+    .slide-dock.visible {
+      display: block;
+    }
+
+    .slide-track {
+      position: relative;
+      width: 100%;
+      height: 62px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      overflow: hidden;
+      transition: background-color 0.25s ease;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .slide-track.offline {
+      background-color: #6fd3f7;
+    }
+
+    .slide-track.online {
+      background-color: #fceceb;
+    }
+
+    .slide-thumb {
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .slide-thumb.dragging {
+      transition: none;
+    }
+
+    .slide-track.offline .slide-thumb {
+      background-color: #0a2a38;
+      color: #6fd3f7;
+    }
+
+    .slide-track.online .slide-thumb {
+      background-color: #8b1e16;
+      color: #ffffff;
+    }
+
+    .slide-label {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+      pointer-events: none;
+      transition: color 0.25s ease;
+    }
+
+    .slide-track.offline .slide-label {
+      color: #2c6a80;
+    }
+
+    .slide-track.online .slide-label {
+      color: #a85d58;
+    }
+
+    .home-indicator {
+      width: 110px;
+      height: 4px;
+      border-radius: 99px;
+      background: #3f3f46;
+      margin: 10px auto 0;
+    }
+
+    /* =========================================
+       BOTTOM SHEET & MODALS
+    ========================================= */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .overlay.center {
+      align-items: center;
+      padding: 20px;
+    }
+
+    .overlay.open {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 430px;
+      max-height: 82vh;
+      background: #141417;
+      border-top: 1px solid var(--border);
+      border-radius: 26px 26px 0 0;
+      padding: 14px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeSlide 0.22s ease-out;
+    }
+
+    .sheet-handle {
+      width: 42px;
+      height: 4px;
+      border-radius: 99px;
+      background: #3f3f46;
+      margin: 0 auto 2px;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sheet-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 2px;
+    }
+
+    .driver-choice-card {
+      background: #0e0e11;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-main);
+      width: 100%;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .driver-choice-card:hover {
+      border-color: var(--green);
+      background: #131915;
+    }
+
+    .driver-choice-card.disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .driver-choice-card.disabled:hover {
+      border-color: var(--border);
+      background: #0e0e11;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 360px;
+      background: #141417;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .icon-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #1f1f24;
+      color: #d4d4d8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: #27272c;
+      color: #ffffff;
+      border: 1px solid #3f3f46;
+      border-radius: 99px;
+      padding: 9px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: 90%;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .order-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- =====================================================
+         1. SPLASH / ROLE SELECTION SCREEN
+    ====================================================== -->
+    <section id="screen-role" class="screen active">
+      <div class="splash-wrap">
+        <div class="splash-hero">
+          <h1 class="splash-title">KƏND TAXİ</h1>
+          <p class="splash-subtitle">Yerli taksi sifariş platforması</p>
+        </div>
+
+        <div class="role-grid">
+          <button type="button" class="role-card passenger" id="btnChoosePassenger">
+            <div class="role-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </div>
+            <div class="role-name">Müştəri</div>
+            <div class="role-desc">Taksi sifarişi</div>
+          </button>
+
+          <button type="button" class="role-card driver" id="btnChooseDriver">
+            <div class="role-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"></path>
+                <circle cx="6.5" cy="16.5" r="2.5"></circle>
+                <circle cx="16.5" cy="16.5" r="2.5"></circle>
+              </svg>
+            </div>
+            <div class="role-name">Sürücü</div>
+            <div class="role-desc">Sifariş və qazanc</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="splash-footer">
+        <span id="versionTap" class="version-tap">v1.0</span>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         2. PASSENGER SCREEN (Müştəri)
+    ====================================================== -->
+    <section id="screen-passenger" class="screen">
+      <header class="top-header">
+        <div class="header-brand">
+          <button type="button" class="btn-exit" id="btnPassengerBack">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            Geri
+          </button>
+          <div class="menu-wrap hidden" id="passengerMenuWrap">
+            <button type="button" class="btn-exit" id="btnPassengerMenuToggle" aria-expanded="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+              Menyu
+            </button>
+            <div class="menu-dropdown" id="passengerMenuDropdown" role="menu">
+              <button type="button" class="menu-item" id="menuPassengerStats" role="menuitem">
+                Statistika
+              </button>
+              <button type="button" class="menu-item" id="menuPassengerAccountSettings" role="menuitem">
+                Hesab ayarları
+              </button>
+              <div class="menu-divider"></div>
+              <button type="button" class="menu-item danger" id="btnPassengerExit" role="menuitem">
+                Çıxış
+              </button>
+            </div>
+          </div>
+          <span class="header-dot"></span>
+          <div>
+            <div class="header-title">KƏND TAXİ</div>
+            <div class="header-sub" id="passengerHeaderSub">Müştəri • Sabit 1 ₼</div>
+          </div>
+        </div>
+      </header>
+
+      <div class="scroll-area">
+        <!-- Live Ride Status Card -->
+        <div id="passengerRideStatus"></div>
+
+        <!-- Persistent Passenger Account Setup (shown if no account yet) -->
+        <div id="passengerAccountSetup" class="card">
+          <div class="ride-item-head">
+            <div class="section-title">Hesab ayarları</div>
+            <span class="badge badge-blue">Daimi</span>
+          </div>
+          <div class="avatar-picker-row">
+            <div id="avatarPreview" class="avatar-circle lg">M</div>
+            <div class="option-sub">Profil nişanı adın ilk hərfinə görə avtomatik yaradılır.</div>
+          </div>
+          <input type="text" id="inputPassengerName" class="text-input" placeholder="Adınız (məs: Təbriz)" />
+          <input type="tel" id="inputPassengerPhone" class="text-input" placeholder="Telefon (məs: 050 123 45 67)" />
+          <button type="button" class="btn btn-primary btn-sm" id="btnSavePassengerAccount">
+            Hesabı yadda saxla
+          </button>
+        </div>
+
+        <!-- Passenger Order Flow (hidden until account is created) -->
+        <div id="passengerOrderFlow" class="order-flow hidden">
+          <!-- Pickup Address Card -->
+          <div class="card">
+            <div class="section-title">Haradasan?</div>
+
+            <div class="option-row" id="optPickupGps" role="button" tabindex="0">
+              <div class="option-icon green">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </div>
+              <div class="option-body">
+                <div class="option-title">Hazırkı konumum</div>
+                <div class="option-sub">Xəritədə pinin yerini toxunaraq dəyiş.</div>
+              </div>
+            </div>
+
+            <div id="gpsMapWrapper" class="map-container hidden">
+              <svg id="villageMapSvg" class="map-svg" viewBox="0 0 360 170" xmlns="http://www.w3.org/2000/svg">
+                <rect width="360" height="170" fill="#0d1117"></rect>
+                <!-- Roads -->
+                <path d="M0 88 Q 110 82 190 92 T 360 80" stroke="#1f2937" stroke-width="14" fill="none"></path>
+                <path d="M0 88 Q 110 82 190 92 T 360 80" stroke="#374151" stroke-width="1.5" stroke-dasharray="6 6" fill="none"></path>
+                <path d="M125 0 L 145 170" stroke="#1f2937" stroke-width="10" fill="none"></path>
+                <path d="M265 0 L 245 170" stroke="#1f2937" stroke-width="8" fill="none"></path>
+                <!-- Village Landmarks -->
+                <rect x="42" y="28" width="44" height="28" rx="5" fill="#16202a" stroke="#263445"></rect>
+                <text x="64" y="45" fill="#9ca3af" font-size="9" text-anchor="middle" font-weight="600">Məktəb</text>
+
+                <rect x="166" y="24" width="52" height="30" rx="5" fill="#16202a" stroke="#263445"></rect>
+                <text x="192" y="42" fill="#9ca3af" font-size="9" text-anchor="middle" font-weight="600">Bazar</text>
+
+                <rect x="282" y="112" width="58" height="28" rx="5" fill="#16202a" stroke="#263445"></rect>
+                <text x="311" y="129" fill="#9ca3af" font-size="9" text-anchor="middle" font-weight="600">Xəstəxana</text>
+
+                <rect x="168" y="116" width="54" height="28" rx="5" fill="#16202a" stroke="#263445"></rect>
+                <text x="195" y="133" fill="#9ca3af" font-size="9" text-anchor="middle" font-weight="600">Mərkəz</text>
+
+                <!-- Pickup Pin -->
+                <g id="mapPin" transform="translate(180, 86)">
+                  <circle r="14" fill="rgba(56,189,248,0.22)"></circle>
+                  <circle r="6" fill="#38bdf8" stroke="#082f49" stroke-width="2"></circle>
+                </g>
+              </svg>
+              <div class="map-bar">
+                <span>Xəritəyə toxunub yeri seç</span>
+                <span id="mapCoordDisplay" class="coord-text">40.4093, 49.8671</span>
+              </div>
+            </div>
+
+            <div class="option-row selected" id="optPickupManual" role="button" tabindex="0">
+              <div class="option-icon neutral">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+              </div>
+              <div class="option-body">
+                <div class="option-title">Ünvanı özüm yazacağam</div>
+                <div class="option-sub">Kənd içi ev, küçə və ya nişan qeyd et.</div>
+              </div>
+            </div>
+
+            <div id="manualPickupWrapper">
+              <input type="text" id="inputManualPickup" class="text-input" placeholder="Məsələn: Təbrizin evi, məktəbin yanı, filan küçə." />
+            </div>
+          </div>
+
+          <!-- Destination Card -->
+          <div class="card">
+            <div class="section-title">Hara gedirsən?</div>
+            <div class="input-wrap">
+              <span class="input-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.5">
+                  <circle cx="12" cy="12" r="8"></circle>
+                  <circle cx="12" cy="12" r="3" fill="#f59e0b"></circle>
+                </svg>
+              </span>
+              <input type="text" id="inputDestination" class="text-input with-icon" placeholder="Gedəcəyin yeri seç" />
+            </div>
+            <div class="chips-row">
+              <button type="button" class="chip" data-dest="Məktəb">Məktəb</button>
+              <button type="button" class="chip" data-dest="Bazar">Bazar</button>
+              <button type="button" class="chip" data-dest="Xəstəxana">Xəstəxana</button>
+              <button type="button" class="chip" data-dest="Kənd mərkəzi">Kənd mərkəzi</button>
+            </div>
+          </div>
+
+          <!-- Fixed Fare Row -->
+          <div class="fare-row">
+            <span class="fare-label">Gediş qiyməti</span>
+            <span class="fare-value">1 ₼</span>
+          </div>
+
+          <!-- Payment Method Card -->
+          <div class="card">
+            <div class="section-title">Ödəniş üsulu</div>
+
+            <div class="option-row selected" id="optPayCash" role="button" tabindex="0">
+              <div class="option-icon green">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                  <circle cx="12" cy="12" r="2.5"></circle>
+                </svg>
+              </div>
+              <div class="option-body">
+                <div class="option-title">
+                  <span>Nağd ödəniş</span>
+                  <span class="badge badge-green">Sadə</span>
+                </div>
+                <div class="option-sub">Sürücüyə 1 manat ver.</div>
+              </div>
+            </div>
+
+            <div class="option-row" id="optPayCard" role="button" tabindex="0">
+              <div class="option-icon neutral">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                  <line x1="2" y1="10" x2="22" y2="10"></line>
+                </svg>
+              </div>
+              <div class="option-body">
+                <div class="option-title">Kartdan köçürmə</div>
+                <div class="option-sub">Sürücü qəbul etdikdən sonra kart nömrəsi görünəcək.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Call Button -->
+          <button type="button" class="btn btn-primary" id="btnCallTaxi">
+            Davam et / Sürücü seç
+          </button>
+        </div>
+      </div>
+    </section>
+
+  <!-- =====================================================
+       3. DRIVER SCREEN (Sürücü)
+  ====================================================== -->
+  <section id="screen-driver" class="screen">
+    <header class="top-header">
+      <div class="header-brand">
+        <span class="header-dot" style="background: var(--amber);"></span>
+        <div>
+          <div class="header-title">Sürücü paneli</div>
+          <div class="header-sub">Növbə və sifarişlər</div>
+        </div>
+      </div>
+      <select id="driverSwitcher" class="driver-select" aria-label="Sürücü seç"></select>
+      <div class="menu-wrap">
+        <button type="button" class="btn-exit" id="btnDriverMenuToggle" aria-expanded="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          Menyu
+        </button>
+        <div class="menu-dropdown" id="driverMenuDropdown" role="menu">
+          <button type="button" class="menu-item" id="menuDriverStats" role="menuitem">
+            Statistika
+          </button>
+          <button type="button" class="menu-item" id="menuDriverAccountSettings" role="menuitem">
+            Hesab ayarları
+          </button>
+          <div class="menu-divider"></div>
+          <button type="button" class="menu-item danger" id="btnDriverExit" role="menuitem">
+            Çıxış
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="scroll-area driver-scroll">
+      <div class="ride-item-head">
+        <span class="section-title">Xətt statusu</span>
+        <span id="driverOnlineBadge" class="badge badge-gray">Xətdə deyil</span>
+      </div>
+
+      <div id="driverStatusBanner"></div>
+      <div id="driverNextRideBanner"></div>
+
+      <div class="card">
+        <div class="ride-item-head">
+          <div class="section-title">Gələn sifarişlər</div>
+          <span id="driverPendingCount" class="badge badge-amber">0</span>
+        </div>
+        <div id="driverPendingList"></div>
+      </div>
+
+      <!-- Single Map Card for Active / Queued Ride -->
+      <div id="driverSelectedMapCard" class="card hidden">
+        <div class="ride-item-head">
+          <div class="section-title">Seçilmiş sifariş xəritəsi</div>
+          <span id="driverMapRideBadge" class="badge badge-green">Aktiv</span>
+        </div>
+
+        <div class="map-container">
+          <svg id="driverMapSvg" class="driver-map-svg" viewBox="0 0 360 186" xmlns="http://www.w3.org/2000/svg">
+            <rect width="360" height="186" fill="#0c1016"></rect>
+            <path d="M0 98 Q 120 90 210 102 T 360 88" stroke="#1f2937" stroke-width="14" fill="none"></path>
+            <path d="M0 98 Q 120 90 210 102 T 360 88" stroke="#374151" stroke-width="1.5" stroke-dasharray="6 6" fill="none"></path>
+            <path d="M110 0 L 148 186" stroke="#1f2937" stroke-width="10" fill="none"></path>
+            <path d="M262 0 L 240 186" stroke="#1f2937" stroke-width="8" fill="none"></path>
+
+            <polyline id="driverRouteLine" points="64,132 140,96 280,62" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5 5" opacity="0.7"></polyline>
+
+            <!-- Driver Car Pin -->
+            <g id="pinDriverCar" transform="translate(64, 132)">
+              <circle r="16" fill="rgba(34, 197, 94, 0.16)"></circle>
+              <circle r="12" fill="#141416" stroke="#22c55e" stroke-width="2"></circle>
+              <text y="4" text-anchor="middle" font-size="12">🚕</text>
+            </g>
+
+            <!-- Pickup Blue Dot (Customer) -->
+            <g id="pinPickup" transform="translate(140, 96)">
+              <circle r="15" fill="rgba(56, 189, 248, 0.22)"></circle>
+              <circle r="6.5" fill="#38bdf8" stroke="#082f49" stroke-width="2.2"></circle>
+            </g>
+
+            <!-- Dropoff Yellow Dot (Destination) -->
+            <g id="pinDropoff" transform="translate(280, 62)">
+              <circle r="15" fill="rgba(245, 158, 11, 0.22)"></circle>
+              <circle r="6.5" fill="#f59e0b" stroke="#451a03" stroke-width="2.2"></circle>
+            </g>
+          </svg>
+          <div class="map-bar">
+            <div class="map-legend">
+              <span class="legend-item"><i class="legend-dot" style="background:#38bdf8;"></i>Müştəri</span>
+              <span class="legend-item"><i class="legend-dot" style="background:#f59e0b;"></i>Gedəcəyi yer</span>
+              <span class="legend-item">🚕 Sən</span>
+            </div>
+            <span id="driverMapCoords" class="coord-text">40.4093, 49.8671</span>
+          </div>
+        </div>
+
+        <div id="driverMapSummary" class="status-route"></div>
+        <button type="button" class="btn btn-outline btn-sm" id="btnOpenExternalMap">Xəritədə aç</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Aktiv gediş</div>
+        <div id="driverActiveRide"></div>
+      </div>
+
+      <div class="card">
+        <div class="ride-item-head">
+          <div class="section-title">Növbə</div>
+          <span id="driverQueueCount" class="badge badge-blue">0</span>
+        </div>
+        <div id="driverQueueList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide-to-toggle Online/Offline button (Pinned on Driver screen) -->
+  <div id="slideDock" class="slide-dock">
+      <div id="slideTrack" class="slide-track offline">
+        <div id="slideThumb" class="slide-thumb">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 6 15 12 9 18"></polyline>
+          </svg>
+        </div>
+        <span id="slideLabel" class="slide-label">Onlayna keç</span>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+
+    <!-- =====================================================
+         4. ADMIN PANEL SCREEN (Hidden, PIN: 1234)
+    ====================================================== -->
+    <section id="screen-admin" class="screen">
+      <header class="top-header">
+        <div class="header-brand">
+          <span class="header-dot" style="background: var(--amber);"></span>
+          <div>
+            <div class="header-title">Admin Panel</div>
+            <div class="header-sub">Sürücü və sifariş idarəsi</div>
+          </div>
+        </div>
+        <button type="button" class="btn-exit" id="btnAdminClose">Bağla</button>
+      </header>
+
+      <div class="scroll-area">
+        <div class="card">
+          <div class="section-title">Sürücülər</div>
+          <div id="adminDriverList" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Yeni sürücü əlavə et (Test)</div>
+          <input type="text" id="adminNewDriverName" class="text-input" placeholder="Ad (məs: Kamran)" />
+          <input type="text" id="adminNewDriverCar" class="text-input" placeholder="Avtomobil (məs: Vaz-2106 / Göy)" />
+          <button type="button" class="btn btn-amber btn-sm" id="btnAdminAddDriver">
+            Gözləyən sürücü kimi əlavə et
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="ride-item-head">
+            <div class="section-title">Bütün sifarişlər</div>
+            <button type="button" class="chip" id="btnResetDemo">Sıfırla</button>
+          </div>
+          <div id="adminRideList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         BOTTOM SHEET: DRIVER SELECTION (Opens after address)
+    ====================================================== -->
+    <div id="sheetDriverSelect" class="overlay">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <div>
+            <div class="section-title" style="font-size:16px;">Sürücü seç</div>
+            <div id="sheetRouteText" class="header-sub" style="margin-top:2px;"></div>
+          </div>
+          <button type="button" class="icon-close" id="btnCloseDriverSheet" aria-label="Bağla">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <div id="driverChoiceList" class="sheet-list"></div>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         MODAL: SECRET ADMIN PIN (1234)
+    ====================================================== -->
+    <div id="modalAdminPin" class="overlay center">
+      <div class="modal-box">
+        <div class="sheet-head">
+          <div class="section-title">Admin girişi</div>
+          <button type="button" class="icon-close" id="btnClosePinModal" aria-label="Bağla">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-muted);">Davam etmək üçün PIN kodu daxil edin.</p>
+        <input type="password" inputmode="numeric" maxlength="4" id="inputAdminPin" class="text-input" placeholder="••••" style="text-align:center;font-size:20px;letter-spacing:8px;" />
+        <button type="button" class="btn btn-amber btn-sm" id="btnSubmitAdminPin">Daxil ol</button>
+      </div>
+    </div>
+
+    <!-- MODAL: PASSENGER ACCOUNT SETTINGS (From Menu) -->
+    <div id="modalAccountSettings" class="overlay center">
+      <div class="modal-box">
+        <div class="sheet-head">
+          <div class="section-title">Hesab ayarları</div>
+          <button type="button" class="icon-close" id="btnCloseAccountModal" aria-label="Bağla">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <div class="avatar-picker-row">
+          <div id="accountModalAvatar" class="avatar-circle lg">M</div>
+          <div style="min-width:0;">
+            <div id="accountModalName" style="font-size:15px;font-weight:800;">Müştəri</div>
+            <div id="accountModalPhone" class="option-sub"></div>
+          </div>
+        </div>
+        <input type="text" id="modalPassengerName" class="text-input" placeholder="Adınız (məs: Təbriz)" />
+        <input type="tel" id="modalPassengerPhone" class="text-input" placeholder="Telefon (məs: 050 123 45 67)" />
+        <button type="button" class="btn btn-primary btn-sm" id="btnSaveAccountModal">Yadda saxla</button>
+      </div>
+    </div>
+
+    <!-- MODAL: STATISTICS & ORDERS (From Menu) -->
+    <div id="modalStats" class="overlay center">
+      <div class="modal-box" style="max-width:390px;max-height:84vh;display:flex;flex-direction:column;">
+        <div class="sheet-head">
+          <div>
+            <div class="section-title">Statistika</div>
+            <div id="statsSubtitle" class="header-sub">Sifarişlər və yekun</div>
+          </div>
+          <button type="button" class="icon-close" id="btnCloseStatsModal" aria-label="Bağla">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div id="statsSummaryGrid" class="btn-row" style="grid-template-columns:repeat(3,1fr);"></div>
+
+        <div style="font-size:13px;font-weight:800;color:var(--text-main);">Sifarişlər</div>
+        <div id="statsRidesList" class="sheet-list" style="max-height:52vh;"></div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STATE_KEY = 'kend_taxi_state_v3';
+      var ROLE_KEY = 'kend_taxi_role';
+      var PASSENGER_ACCOUNT_KEY = 'kend_taxi_passenger_account_v1';
+      var ADMIN_PIN = '1234';
+      var SAMPLE_CARD_FULL = '4169 7388 5521 1234';
+
+      var DEFAULT_STATE = {
+        drivers: [
+          { id: 'd_idris', name: 'İdris', car: 'VAZ-2107 / Ağ', status: 'approved', isOnline: true, cardNumber: '4169 7388 1122 3344', coords: { lat: 40.4055, lng: 49.8580 } },
+          { id: 'd_saleh', name: 'Saleh', car: 'Mercedes 190E / Qara', status: 'approved', isOnline: true, cardNumber: '4169 7388 5566 7788', coords: { lat: 40.4112, lng: 49.8690 } },
+          { id: 'd_kamran', name: 'Kamran', car: 'VAZ-2106 / Göy', status: 'pending', isOnline: false, cardNumber: '4169 7388 9900 1122', coords: { lat: 40.4080, lng: 49.8630 } }
+        ],
+        rides: [],
+        passengerRideId: null,
+        passengerRideIds: [],
+        selectedDriverViewId: 'd_idris',
+        selectedRideIdByDriver: {},
+        nextRidePromptByDriver: {}
+      };
+
+      var state = loadState();
+      var pickupMode = 'manual';
+      var paymentMethod = 'cash';
+      var selectedCoords = { lat: 40.4093, lng: 49.8671 };
+      var versionTapCount = 0;
+      var versionTapTimer = null;
+      var toastTimer = null;
+      var draftAvatarDataUrl = '';
+      var audioCtx = null;
+      var seenPendingRideIds = {};
+      var incomingAlarmTimer = null;
+      var driverLiveSimTimer = null;
+      var dismissTimersByRideId = {};
+      var dismissingRideIds = {};
+
+      /* =========================================
+         WEB AUDIO SOUND EFFECTS (NO EXTERNAL URLS)
+      ========================================= */
+      function getAudioContext() {
+        try {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(function () {});
+          }
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function playTone(freq, duration, type, delay, volume) {
+        var ctx = getAudioContext();
+        if (!ctx) return;
+        try {
+          var startAt = ctx.currentTime + (delay || 0);
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, startAt);
+
+          var vol = volume || 0.08;
+          gain.gain.setValueAtTime(0.0001, startAt);
+          gain.gain.exponentialRampToValueAtTime(vol, startAt + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(startAt);
+          osc.stop(startAt + duration + 0.03);
+        } catch (e) {}
+      }
+
+      function playSound(name) {
+        if (name === 'order') {
+          playTone(587.33, 0.11, 'triangle', 0, 0.18);
+          playTone(783.99, 0.16, 'triangle', 0.1, 0.18);
+        } else if (name === 'incoming') {
+          // Tək "tin-tin-tin" dövrəsi (daha uca)
+          playTone(987.77, 0.11, 'triangle', 0, 0.28);
+          playTone(1174.66, 0.11, 'triangle', 0.14, 0.28);
+          playTone(1318.51, 0.16, 'triangle', 0.28, 0.32);
+          playTone(1318.51, 0.11, 'sine', 0.28, 0.16);
+        } else if (name === 'accept') {
+          playTone(523.25, 0.1, 'sine', 0, 0.18);
+          playTone(659.25, 0.1, 'sine', 0.09, 0.18);
+          playTone(1046.5, 0.18, 'sine', 0.18, 0.2);
+        } else if (name === 'reject') {
+          playTone(392.0, 0.12, 'sawtooth', 0, 0.14);
+          playTone(293.66, 0.18, 'sawtooth', 0.11, 0.14);
+        } else if (name === 'complete') {
+          playTone(659.25, 0.1, 'triangle', 0, 0.16);
+          playTone(880.0, 0.22, 'triangle', 0.1, 0.18);
+        } else if (name === 'online') {
+          playTone(440, 0.09, 'sine', 0, 0.15);
+          playTone(660, 0.14, 'sine', 0.08, 0.16);
+        } else if (name === 'offline') {
+          playTone(554.37, 0.09, 'sine', 0, 0.15);
+          playTone(392.0, 0.14, 'sine', 0.08, 0.15);
+        } else if (name === 'tap') {
+          playTone(520, 0.05, 'sine', 0, 0.1);
+        }
+      }
+
+      function stopIncomingAlarm() {
+        if (incomingAlarmTimer) {
+          clearInterval(incomingAlarmTimer);
+          incomingAlarmTimer = null;
+        }
+      }
+
+      function syncIncomingAlarm(shouldRing) {
+        if (!shouldRing) {
+          stopIncomingAlarm();
+          return;
+        }
+        if (incomingAlarmTimer) return;
+        playSound('incoming');
+        incomingAlarmTimer = setInterval(function () {
+          playSound('incoming');
+        }, 1650);
+      }
+
+      /* =========================================
+         ORTAQ BAZA (Firebase Realtime Database, REST)
+         FIREBASE_URL boşdursa tətbiq əvvəlki kimi yalnız bu telefonda işləyir.
+      ========================================= */
+      var FIREBASE_URL = '';
+      var FB_CANDIDATES = [
+        'https://kendtaxi-default-rtdb.firebaseio.com',
+        'https://kendtaxi-default-rtdb.europe-west1.firebasedatabase.app',
+        'https://kendtaxi-default-rtdb.asia-southeast1.firebasedatabase.app'
+      ];
+      var fbReady = false, fbSent = {}, fbBusy = 0, fbStamp = 0;
+      function fbOn() { return /^https:\/\//.test(FIREBASE_URL); }
+      function fbU(p) { return FIREBASE_URL.replace(/\/+$/, '') + '/kt' + p + '.json'; }
+      function fbCanon(v) {
+        if (v && typeof v === 'object') {
+          if (Array.isArray(v)) return '[' + v.map(fbCanon).join(',') + ']';
+          return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + fbCanon(v[k]); }).join(',') + '}';
+        }
+        return JSON.stringify(v);
+      }
+      function fbItem(col, it) {
+        if (col !== 'drivers') return it;
+        var c = {};
+        Object.keys(it).forEach(function (k) { if (k !== 'coords') c[k] = it[k]; });
+        return c;
+      }
+      function fbWrite(path, method, body, onFail) {
+        fbBusy++; fbStamp++;
+        fetch(fbU(path), { method: method, body: body })
+          .then(function (r) { if (!r.ok) throw new Error('fb'); })
+          .catch(onFail || function () {})
+          .then(function () { fbBusy--; });
+      }
+      function fbPush() {
+        if (!fbOn() || !fbReady) return;
+        ['rides', 'drivers'].forEach(function (col) {
+          var seen = {};
+          state[col].forEach(function (it) {
+            var key = col + '/' + it.id, body = fbItem(col, it), s = fbCanon(body);
+            seen[key] = 1;
+            if (fbSent[key] !== s) {
+              fbSent[key] = s;
+              fbWrite('/' + key, 'PUT', JSON.stringify(body), function () { delete fbSent[key]; });
+            }
+          });
+          Object.keys(fbSent).forEach(function (k) {
+            if (k.indexOf(col + '/') === 0 && !seen[k]) {
+              delete fbSent[k];
+              fbWrite('/' + k, 'DELETE');
+            }
+          });
+        });
+      }
+      function fbRender() {
+        function on(id) { var e = byId(id); return e && e.classList.contains('active'); }
+        if (on('screen-passenger')) renderPassenger();
+        if (on('screen-driver')) renderDriver();
+        if (on('screen-admin')) renderAdmin();
+      }
+      function fbPull() {
+        if (!fbOn()) return;
+        var t0 = fbStamp;
+        fetch(fbU('')).then(function (r) { return r.json(); }).then(function (d) {
+          if (fbBusy > 0 || fbStamp !== t0) return;
+          d = d || {};
+          var changed = false;
+          ['rides', 'drivers'].forEach(function (col) {
+            var remote = d[col] || {};
+            Object.keys(remote).forEach(function (id) {
+              var item = remote[id];
+              if (!item || typeof item !== 'object') return;
+              var key = col + '/' + id, s = fbCanon(item);
+              if (fbSent[key] === s) return;
+              fbSent[key] = s;
+              var i = -1;
+              state[col].forEach(function (x, n) { if (x.id === id) i = n; });
+              if (col === 'drivers') {
+                item.coords = (i >= 0 && state[col][i].coords) ? state[col][i].coords : { lat: 40.4060, lng: 49.8620 };
+              }
+              if (i >= 0) state[col][i] = item; else state[col].push(item);
+              changed = true;
+            });
+            state[col] = state[col].filter(function (x) {
+              var key = col + '/' + x.id;
+              if (fbSent[key] !== undefined && !remote[x.id]) { delete fbSent[key]; changed = true; return false; }
+              return true;
+            });
+          });
+          fbReady = true;
+          if (changed) {
+            state.rides.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+            saveState();
+            fbRender();
+          }
+          fbPush();
+        }).catch(function () {});
+      }
+      function fbStart() {
+        var i = 0;
+        (function next() {
+          if (i >= FB_CANDIDATES.length) return;
+          var u = FB_CANDIDATES[i++];
+          fetch(u + '/.json?shallow=true').then(function (r) {
+            if (!r.ok) return next();
+            FIREBASE_URL = u;
+            fbPull();
+            setInterval(fbPull, 2500);
+          }, next);
+        })();
+      }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STATE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.drivers)) {
+              if (!Array.isArray(parsed.rides)) parsed.rides = [];
+              if (!Array.isArray(parsed.passengerRideIds)) {
+                parsed.passengerRideIds = parsed.passengerRideId ? [parsed.passengerRideId] : [];
+              }
+              if (!parsed.selectedRideIdByDriver) parsed.selectedRideIdByDriver = {};
+              if (!parsed.nextRidePromptByDriver) parsed.nextRidePromptByDriver = {};
+              if (!parsed.selectedDriverViewId && parsed.drivers[0]) {
+                parsed.selectedDriverViewId = parsed.drivers[0].id;
+              }
+              return parsed;
+            }
+          }
+        } catch (e) {
+          console.error('State load error:', e);
+        }
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STATE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.error('State save error:', e);
+        }
+        fbPush();
+      }
+
+      function getSavedRole() {
+        try {
+          return localStorage.getItem(ROLE_KEY);
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function setSavedRole(role) {
+        try {
+          if (role) {
+            localStorage.setItem(ROLE_KEY, role);
+          } else {
+            localStorage.removeItem(ROLE_KEY);
+          }
+        } catch (e) {
+          console.error('Role save error:', e);
+        }
+      }
+
+      function loadPassengerAccount() {
+        try {
+          var raw = localStorage.getItem(PASSENGER_ACCOUNT_KEY);
+          if (!raw) return null;
+          var acc = JSON.parse(raw);
+          if (acc && acc.name && acc.phone) return acc;
+        } catch (e) {
+          console.error('Passenger account load error:', e);
+        }
+        return null;
+      }
+
+      function savePassengerAccount(acc) {
+        try {
+          localStorage.setItem(PASSENGER_ACCOUNT_KEY, JSON.stringify(acc));
+        } catch (e) {
+          console.error('Passenger account save error:', e);
+        }
+      }
+
+      function clearPassengerAccount() {
+        try {
+          localStorage.removeItem(PASSENGER_ACCOUNT_KEY);
+        } catch (e) {
+          console.error('Passenger account clear error:', e);
+        }
+      }
+
+      /* =========================================
+         SHARED HELPERS
+      ========================================= */
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function showToast(msg) {
+        var el = byId('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove('show');
+        }, 2200);
+      }
+
+      function copyText(text) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(function () {});
+          }
+        } catch (e) {}
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (e) {}
+      }
+
+      function getDriver(id) {
+        return state.drivers.find(function (d) { return d.id === id; }) || null;
+      }
+
+      function getDriverRides(driverId, status) {
+        return state.rides.filter(function (r) {
+          return r.driverId === driverId && r.status === status;
+        });
+      }
+
+      function getDriverBusyCount(driverId) {
+        return state.rides.filter(function (r) {
+          return r.driverId === driverId && (r.status === 'active' || r.status === 'queued');
+        }).length;
+      }
+
+      function formatStatusLabel(status) {
+        if (status === 'pending') return 'Gözləyir';
+        if (status === 'active') return 'Aktiv';
+        if (status === 'queued') return 'Növbədə';
+        if (status === 'completed') return 'Tamamlandı';
+        if (status === 'rejected') return 'İmtina';
+        if (status === 'cancelled') return 'Ləğv edildi';
+        return status || '';
+      }
+
+      function showScreen(name) {
+        closeAllMenus();
+        ['role', 'passenger', 'driver', 'admin'].forEach(function (scr) {
+          var el = byId('screen-' + scr);
+          if (el) el.classList.toggle('active', scr === name);
+        });
+        var dock = byId('slideDock');
+        if (dock) dock.classList.toggle('visible', name === 'driver');
+
+        if (name !== 'driver') stopIncomingAlarm();
+
+        if (name === 'passenger') renderPassenger();
+        if (name === 'driver') {
+          renderDriver();
+          var drv = getCurrentDriver();
+          if (drv) syncSlideUi(drv.isOnline);
+        }
+        if (name === 'admin') renderAdmin();
+      }
+
+      function hashStringToCoords(text, offsetLat, offsetLng) {
+        var sum = 0;
+        for (var i = 0; i < text.length; i++) {
+          sum = (sum * 31 + text.charCodeAt(i)) % 10000;
+        }
+        return {
+          lat: 40.402 + (sum % 140) * 0.0001 + (offsetLat || 0),
+          lng: 49.856 + (Math.floor(sum / 100) % 180) * 0.0001 + (offsetLng || 0)
+        };
+      }
+
+      /* =========================================
+         PASSENGER LOGIC & RENDER
+      ========================================= */
+      function setPickupMode(mode) {
+        pickupMode = mode;
+        byId('optPickupGps').classList.toggle('selected', mode === 'gps');
+        byId('optPickupManual').classList.toggle('selected', mode === 'manual');
+        byId('gpsMapWrapper').classList.toggle('hidden', mode !== 'gps');
+        byId('manualPickupWrapper').classList.toggle('hidden', mode !== 'manual');
+      }
+
+      function setPaymentMethod(method) {
+        paymentMethod = method;
+        byId('optPayCash').classList.toggle('selected', method === 'cash');
+        byId('optPayCard').classList.toggle('selected', method === 'card');
+      }
+
+      function getCurrentPickupLabel() {
+        if (pickupMode === 'gps') {
+          return 'GPS konum (' + selectedCoords.lat.toFixed(4) + ', ' + selectedCoords.lng.toFixed(4) + ')';
+        }
+        return byId('inputManualPickup').value.trim();
+      }
+
+      function openDriverSelectionSheet() {
+        var pickup = getCurrentPickupLabel();
+        var dest = byId('inputDestination').value.trim();
+
+        if (!pickup) {
+          showToast('Ünvanı yazın və ya GPS konum seçin');
+          if (pickupMode === 'manual') byId('inputManualPickup').focus();
+          return;
+        }
+        if (!dest) {
+          showToast('Gedəcəyin yeri seçin');
+          byId('inputDestination').focus();
+          return;
+        }
+
+        byId('sheetRouteText').textContent = pickup + ' → ' + dest + ' • 1 ₼';
+        renderDriverSelectionList();
+        byId('sheetDriverSelect').classList.add('open');
+      }
+
+      function closeDriverSelectionSheet() {
+        byId('sheetDriverSelect').classList.remove('open');
+      }
+
+      function renderDriverSelectionList() {
+        var listEl = byId('driverChoiceList');
+        var approved = state.drivers.filter(function (d) { return d.status === 'approved'; });
+
+        if (approved.length === 0) {
+          listEl.innerHTML = '<div class="empty-box">Hazırda təsdiqlənmiş sürücü yoxdur.</div>';
+          return;
+        }
+
+        listEl.innerHTML = approved.map(function (d) {
+          var busyCount = getDriverBusyCount(d.id);
+          var estMin = busyCount * 6;
+          var badgeHtml = '';
+          var isDisabled = !d.isOnline;
+
+          if (!d.isOnline) {
+            badgeHtml = '<span class="badge badge-gray">Xətdə deyil</span>';
+          } else if (busyCount === 0) {
+            badgeHtml = '<span class="badge badge-green">Boşdur</span>';
+          } else {
+            badgeHtml = '<span class="badge badge-amber">Məşğuldur • Növbədə ' + busyCount + ' nəfər • ~' + estMin + ' dəq</span>';
+          }
+
+          return (
+            '<button type="button" class="driver-choice-card ' + (isDisabled ? 'disabled' : '') + '" data-driver-id="' + escapeHtml(d.id) + '">' +
+              '<div>' +
+                '<div style="font-size:15px;font-weight:800;margin-bottom:3px;">' + escapeHtml(d.name) + '</div>' +
+                '<div style="font-size:12px;color:var(--text-muted);">' + escapeHtml(d.car) + '</div>' +
+              '</div>' +
+              '<div style="text-align:right;flex-shrink:0;">' + badgeHtml + '</div>' +
+            '</button>'
+          );
+        }).join('');
+
+        Array.prototype.forEach.call(listEl.querySelectorAll('.driver-choice-card'), function (btn) {
+          btn.addEventListener('click', function () {
+            var dId = btn.getAttribute('data-driver-id');
+            var drv = getDriver(dId);
+            if (!drv || !drv.isOnline) {
+              showToast('Bu sürücü hazırda xətdə deyil');
+              return;
+            }
+            createRideForDriver(drv);
+          });
+        });
+      }
+
+      function createRideForDriver(driver) {
+        var acc = loadPassengerAccount();
+        var pickup = getCurrentPickupLabel();
+        var dest = byId('inputDestination').value.trim();
+        var rideId = 'r_' + Date.now();
+        var coords = pickupMode === 'gps'
+          ? { lat: selectedCoords.lat, lng: selectedCoords.lng }
+          : hashStringToCoords(pickup, 0, 0);
+        var dropCoords = hashStringToCoords(dest, 0.0025, 0.0035);
+
+        var ride = {
+          id: rideId,
+          driverId: driver.id,
+          passengerName: acc ? acc.name : 'Müştəri',
+          passengerPhone: acc ? acc.phone : '',
+          pickupLabel: pickup,
+          pickupMode: pickupMode,
+          pickupCoords: coords,
+          dropoffLabel: dest,
+          dropoffCoords: dropCoords,
+          fare: 1,
+          paymentMethod: paymentMethod,
+          status: 'pending',
+          createdAt: Date.now()
+        };
+
+        state.rides.unshift(ride);
+        if (!Array.isArray(state.passengerRideIds)) state.passengerRideIds = [];
+        state.passengerRideIds.unshift(rideId);
+        state.passengerRideId = rideId;
+        saveState();
+        closeDriverSelectionSheet();
+        playSound('order');
+        showToast(driver.name + ' sürücüsünə sifariş göndərildi');
+        renderPassenger();
+      }
+
+      function renderPassenger() {
+        renderPassengerAccount();
+        var acc = loadPassengerAccount();
+        var statusWrap = byId('passengerRideStatus');
+        if (!statusWrap) return;
+
+        var ids = Array.isArray(state.passengerRideIds) ? state.passengerRideIds.slice() : [];
+        var rides = ids.map(function (id) {
+          return state.rides.find(function (r) { return r.id === id; });
+        }).filter(Boolean);
+
+        // Schedule 5-second auto-dismiss for cancelled / rejected rides
+        rides.forEach(function (r) {
+          if (r.status === 'cancelled' || r.status === 'rejected') {
+            scheduleRideDismiss(r.id);
+          }
+        });
+
+        var activeOrQueued = rides.filter(function (r) {
+          return r.status === 'active' || r.status === 'queued';
+        });
+
+        if (rides.length === 0) {
+          statusWrap.innerHTML = '';
+          setPassengerFormHiddenAfterAccept(false);
+          return;
+        }
+
+        // Sifariş verildikdən sonra (pending / active / queued) aşağıdakı formanı gizlət
+        var hasOpenRide = rides.some(function (r) {
+          return r.status === 'pending' || r.status === 'active' || r.status === 'queued';
+        });
+
+        var liveRide = rides.find(function (r) {
+          return r.status === 'active';
+        });
+        var liveMapHtml = '';
+        if (liveRide) {
+          var liveDrv = getDriver(liveRide.driverId);
+          var drvCoords = (liveDrv && liveDrv.coords) ? liveDrv.coords : { lat: 40.4060, lng: 49.8620 };
+          var pCoords = liveRide.pickupCoords || hashStringToCoords(liveRide.pickupLabel || 'A', 0, 0);
+          var dCoords = liveRide.dropoffCoords || hashStringToCoords(liveRide.dropoffLabel || 'B', 0.0025, 0.0035);
+
+          var carX = 56 + (((drvCoords.lng * 10000) % 42) - 21);
+          var carY = 122 + (((drvCoords.lat * 10000) % 28) - 14);
+          var pX = 188 + (((pCoords.lng * 10000) % 38) - 19);
+          var pY = 84 + (((pCoords.lat * 10000) % 26) - 13);
+          var dX = 294 + (((dCoords.lng * 10000) % 30) - 15);
+          var dY = 50 + (((dCoords.lat * 10000) % 24) - 12);
+
+          carX = Math.max(34, Math.min(125, carX));
+          carY = Math.max(55, Math.min(140, carY));
+          pX = Math.max(150, Math.min(240, pX));
+          pY = Math.max(40, Math.min(132, pY));
+          dX = Math.max(262, Math.min(332, dX));
+          dY = Math.max(30, Math.min(116, dY));
+
+          var statusNote = liveRide.status === 'active'
+            ? (liveDrv ? liveDrv.name : 'Sürücü') + ' sənə doğru gəlir'
+            : liveRide.status === 'queued'
+              ? (liveDrv ? liveDrv.name : 'Sürücü') + ' əvvəlki gedişdədir (növbədə)'
+              : (liveDrv ? liveDrv.name : 'Sürücü') + ' yoldadır';
+
+          liveMapHtml =
+            '<div class="card" style="margin-bottom:10px;">' +
+              '<div class="ride-item-head">' +
+                '<div class="section-title">Sürücünün yeri</div>' +
+                '<span class="badge badge-green">' + escapeHtml(statusNote) + '</span>' +
+              '</div>' +
+              '<div class="map-container">' +
+                '<svg class="passenger-live-map-svg" viewBox="0 0 360 162" xmlns="http://www.w3.org/2000/svg">' +
+                  '<rect width="360" height="162" fill="#0c1016"></rect>' +
+                  '<path d="M0 88 Q 120 80 215 92 T 360 76" stroke="#1f2937" stroke-width="13" fill="none"></path>' +
+                  '<path d="M0 88 Q 120 80 215 92 T 360 76" stroke="#374151" stroke-width="1.5" stroke-dasharray="6 6" fill="none"></path>' +
+                  '<path d="M112 0 L 148 162" stroke="#1f2937" stroke-width="9" fill="none"></path>' +
+                  '<path d="M262 0 L 240 162" stroke="#1f2937" stroke-width="8" fill="none"></path>' +
+                  '<polyline points="' + carX.toFixed(1) + ',' + carY.toFixed(1) + ' ' + pX.toFixed(1) + ',' + pY.toFixed(1) + ' ' + dX.toFixed(1) + ',' + dY.toFixed(1) + '" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-dasharray="5 5" opacity="0.8"></polyline>' +
+                  '<g transform="translate(' + carX.toFixed(1) + ', ' + carY.toFixed(1) + ')">' +
+                    '<circle r="16" fill="rgba(34, 197, 94, 0.18)"></circle>' +
+                    '<circle r="12" fill="#141416" stroke="#22c55e" stroke-width="2"></circle>' +
+                    '<text y="4" text-anchor="middle" font-size="12">🚕</text>' +
+                  '</g>' +
+                  '<g transform="translate(' + pX.toFixed(1) + ', ' + pY.toFixed(1) + ')">' +
+                    '<circle r="14" fill="rgba(56, 189, 248, 0.22)"></circle>' +
+                    '<circle r="6" fill="#38bdf8" stroke="#082f49" stroke-width="2"></circle>' +
+                  '</g>' +
+                  '<g transform="translate(' + dX.toFixed(1) + ', ' + dY.toFixed(1) + ')">' +
+                    '<circle r="14" fill="rgba(245, 158, 11, 0.22)"></circle>' +
+                    '<circle r="6" fill="#f59e0b" stroke="#451a03" stroke-width="2"></circle>' +
+                  '</g>' +
+                '</svg>' +
+                '<div class="map-bar">' +
+                  '<div class="map-legend">' +
+                    '<span class="legend-item">🚕 Sürücü</span>' +
+                    '<span class="legend-item"><i class="legend-dot" style="background:#38bdf8;"></i>Sən</span>' +
+                    '<span class="legend-item"><i class="legend-dot" style="background:#f59e0b;"></i>Gedəcəyin yer</span>' +
+                  '</div>' +
+                  '<span class="coord-text">' + drvCoords.lat.toFixed(4) + ', ' + drvCoords.lng.toFixed(4) + '</span>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+        }
+
+        statusWrap.innerHTML = liveMapHtml + rides.map(function (ride) {
+          var drv = getDriver(ride.driverId);
+          var drvName = drv ? drv.name : 'Sürücü';
+          var cardClass = 'status-card ' + (ride.status || '');
+          var badgeClass = ride.status === 'active'
+            ? 'badge-green'
+            : ride.status === 'queued'
+              ? 'badge-blue'
+              : ride.status === 'pending'
+                ? 'badge-amber'
+                : ride.status === 'rejected'
+                  ? 'badge-red'
+                  : 'badge-gray';
+
+          var cardBlock = '';
+          if (ride.paymentMethod === 'card' && (ride.status === 'active' || ride.status === 'queued')) {
+            var cardNum = (drv && drv.cardNumber) ? drv.cardNumber : SAMPLE_CARD_FULL;
+            cardBlock =
+              '<div class="sample-card">' +
+                '<div class="sample-card-top">Sürücünün kart məlumatı</div>' +
+                '<div class="sample-card-driver">' + escapeHtml(drvName) + '</div>' +
+                '<div class="sample-card-num">' + escapeHtml(cardNum) + '</div>' +
+                '<button type="button" class="btn btn-outline btn-sm btn-copy-card" data-card="' + escapeHtml(cardNum) + '">Kart nömrəsini kopyala</button>' +
+              '</div>';
+          }
+
+          var cancelBtn = (ride.status === 'pending' || ride.status === 'queued' || ride.status === 'active')
+            ? '<button type="button" class="btn btn-danger btn-sm btn-cancel-ride" data-ride-id="' + escapeHtml(ride.id) + '">Sifarişi ləğv et</button>'
+            : '';
+
+          var isDismissing = !!dismissingRideIds[ride.id];
+
+          return (
+            '<div class="' + cardClass + (isDismissing ? ' dismissing' : '') + '" data-ride-card-id="' + escapeHtml(ride.id) + '" style="margin-bottom:10px;">' +
+              '<div class="ride-item-head">' +
+                '<div style="font-weight:800;font-size:14px;">Sürücü: ' + escapeHtml(drvName) + '</div>' +
+                '<span class="badge ' + badgeClass + '">' + escapeHtml(formatStatusLabel(ride.status)) + '</span>' +
+              '</div>' +
+              '<div class="status-route">' +
+                '<div><b>A:</b> ' + escapeHtml(ride.pickupLabel) + '</div>' +
+                '<div><b>B:</b> ' + escapeHtml(ride.dropoffLabel) + '</div>' +
+                '<div><b>Ödəniş:</b> ' + (ride.paymentMethod === 'card' ? 'Kartdan köçürmə' : 'Nağd') + ' • 1 ₼</div>' +
+              '</div>' +
+              cardBlock +
+              cancelBtn +
+            '</div>'
+          );
+        }).join('');
+
+        Array.prototype.forEach.call(statusWrap.querySelectorAll('.btn-copy-card'), function (btn) {
+          btn.addEventListener('click', function () {
+            copyText(btn.getAttribute('data-card') || '');
+            showToast('Kart nömrəsi kopyalandı');
+          });
+        });
+
+        Array.prototype.forEach.call(statusWrap.querySelectorAll('.btn-cancel-ride'), function (btn) {
+          btn.addEventListener('click', function () {
+            var rId = btn.getAttribute('data-ride-id');
+            var r = state.rides.find(function (item) { return item.id === rId; });
+            if (r) {
+              r.status = 'cancelled';
+              promoteNextQueuedRide(r.driverId);
+              saveState();
+              scheduleRideDismiss(rId);
+              renderPassenger();
+              playSound('reject');
+              showToast('Sifariş ləğv edildi');
+            }
+          });
+        });
+
+        if (activeOrQueued.length > 0) {
+          setPassengerFormHiddenAfterAccept(true);
+          var existingAnotherBtn = byId('btnOrderAnotherTaxi');
+          if (!existingAnotherBtn) {
+            var wrapBtn = document.createElement('div');
+            wrapBtn.id = 'orderAnotherWrap';
+            wrapBtn.innerHTML = '<button type="button" class="btn btn-amber" id="btnOrderAnotherTaxi">Yeni taksi sifariş et</button>';
+            statusWrap.appendChild(wrapBtn);
+            byId('btnOrderAnotherTaxi').addEventListener('click', function () {
+              setPassengerFormHiddenAfterAccept(false);
+              byId('inputDestination').focus();
+            });
+          }
+        } else if (hasOpenRide) {
+          setPassengerFormHiddenAfterAccept(true);
+          var existingPendingBtn = byId('btnOrderAnotherTaxi');
+          if (!existingPendingBtn) {
+            var wrapPendingBtn = document.createElement('div');
+            wrapPendingBtn.id = 'orderAnotherWrap';
+            wrapPendingBtn.innerHTML = '<button type="button" class="btn btn-amber" id="btnOrderAnotherTaxi">Yeni taksi sifariş et</button>';
+            statusWrap.appendChild(wrapPendingBtn);
+            byId('btnOrderAnotherTaxi').addEventListener('click', function () {
+              setPassengerFormHiddenAfterAccept(false);
+              byId('inputDestination').focus();
+            });
+          }
+        } else {
+          setPassengerFormHiddenAfterAccept(!acc);
+        }
+      }
+
+      function getInitials(name) {
+        var clean = String(name || '').trim();
+        if (!clean) return 'M';
+        var parts = clean.split(/\s+/);
+        if (parts.length >= 2) {
+          return (parts[0][0] + parts[1][0]).toUpperCase();
+        }
+        return clean.slice(0, 2).toUpperCase();
+      }
+
+      function renderAvatarPreview(name, avatarDataUrl) {
+        var el = byId('avatarPreview');
+        if (!el) return;
+        if (avatarDataUrl) {
+          el.innerHTML = '<img src="' + escapeHtml(avatarDataUrl) + '" alt="Avatar" />';
+          return;
+        }
+        el.textContent = getInitials(name);
+      }
+
+      function syncPassengerHeaderNav() {
+        var hasAccount = !!loadPassengerAccount();
+        var backBtn = byId('btnPassengerBack');
+        var menuWrap = byId('passengerMenuWrap');
+        if (backBtn) backBtn.classList.toggle('hidden', hasAccount);
+        if (menuWrap) menuWrap.classList.toggle('hidden', !hasAccount);
+        if (!hasAccount) closeAllMenus();
+      }
+
+      function renderPassengerAccount() {
+        syncPassengerHeaderNav();
+        var acc = loadPassengerAccount();
+        var setupEl = byId('passengerAccountSetup');
+        var headerSub = byId('passengerHeaderSub');
+
+        if (headerSub) {
+          headerSub.textContent = 'Müştəri • Sabit 1 ₼';
+        }
+
+        if (!acc) {
+          if (setupEl) {
+            setupEl.classList.remove('hidden');
+            renderAvatarPreview(byId('inputPassengerName') ? byId('inputPassengerName').value : '', '');
+          }
+          setPassengerFormHiddenAfterAccept(true);
+          return;
+        }
+
+        if (setupEl) setupEl.classList.add('hidden');
+      }
+
+      function openPassengerAccountEditor() {
+        var acc = loadPassengerAccount();
+        var modal = byId('modalAccountSettings');
+        if (!modal) return;
+
+        var nameVal = acc ? acc.name : '';
+        var phoneVal = acc ? acc.phone : '';
+        draftAvatarDataUrl = acc ? (acc.avatar || '') : '';
+
+        byId('modalPassengerName').value = nameVal;
+        byId('modalPassengerPhone').value = phoneVal;
+        byId('accountModalName').textContent = nameVal || 'Müştəri';
+        byId('accountModalPhone').textContent = phoneVal || 'Telefon qeyd edilməyib';
+
+        var avEl = byId('accountModalAvatar');
+        if (avEl) {
+          if (draftAvatarDataUrl) {
+            avEl.innerHTML = '<img src="' + escapeHtml(draftAvatarDataUrl) + '" alt="Avatar" />';
+          } else {
+            avEl.textContent = getInitials(nameVal);
+          }
+        }
+
+        modal.classList.add('open');
+        setTimeout(function () { byId('modalPassengerName').focus(); }, 80);
+      }
+
+      function closePassengerAccountEditor() {
+        var modal = byId('modalAccountSettings');
+        if (modal) modal.classList.remove('open');
+      }
+
+      function openStatsModal(role) {
+        var modal = byId('modalStats');
+        if (!modal) return;
+
+        var subtitleEl = byId('statsSubtitle');
+        var summaryEl = byId('statsSummaryGrid');
+        var listEl = byId('statsRidesList');
+
+        var rides = [];
+        var completedCount = 0;
+        var amountLabel = 'Xərc';
+        var amountSum = 0;
+
+        if (role === 'driver') {
+          var drv = getCurrentDriver();
+          var drvId = drv ? drv.id : '';
+          rides = state.rides.filter(function (r) { return r.driverId === drvId; });
+          completedCount = rides.filter(function (r) { return r.status === 'completed'; }).length;
+          amountLabel = 'Qazanc';
+          amountSum = completedCount * 1;
+          subtitleEl.textContent = drv ? (drv.name + ' • Sürücü sifarişləri') : 'Sürücü sifarişləri';
+        } else {
+          var ids = Array.isArray(state.passengerRideIds) ? state.passengerRideIds : [];
+          rides = ids.map(function (id) {
+            return state.rides.find(function (r) { return r.id === id; });
+          }).filter(Boolean);
+          completedCount = rides.filter(function (r) { return r.status === 'completed'; }).length;
+          amountLabel = 'Xərc';
+          amountSum = completedCount * 1;
+          subtitleEl.textContent = 'Müştəri sifarişləri';
+        }
+
+        summaryEl.innerHTML =
+          '<div class="ride-item" style="padding:10px;text-align:center;">' +
+            '<div style="font-size:18px;font-weight:900;color:var(--text-main);">' + rides.length + '</div>' +
+            '<div style="font-size:11px;color:var(--text-muted);">Cəmi</div>' +
+          '</div>' +
+          '<div class="ride-item" style="padding:10px;text-align:center;">' +
+            '<div style="font-size:18px;font-weight:900;color:var(--green);">' + completedCount + '</div>' +
+            '<div style="font-size:11px;color:var(--text-muted);">Bitmiş</div>' +
+          '</div>' +
+          '<div class="ride-item" style="padding:10px;text-align:center;">' +
+            '<div style="font-size:18px;font-weight:900;color:var(--amber);">' + amountSum + ' ₼</div>' +
+            '<div style="font-size:11px;color:var(--text-muted);">' + amountLabel + '</div>' +
+          '</div>';
+
+        if (rides.length === 0) {
+          listEl.innerHTML = '<div class="empty-box">Hələ sifariş yoxdur.</div>';
+        } else {
+          listEl.innerHTML = rides.map(function (r) {
+            var drv = getDriver(r.driverId);
+            var badgeClass = r.status === 'completed'
+              ? 'badge-green'
+              : r.status === 'active'
+                ? 'badge-blue'
+                : r.status === 'pending'
+                  ? 'badge-amber'
+                  : 'badge-red';
+            var personLine = role === 'driver'
+              ? ('Müştəri: ' + (r.passengerName || 'Müştəri'))
+              : ('Sürücü: ' + (drv ? drv.name : 'Sürücü'));
+
+            return (
+              '<div class="ride-item">' +
+                '<div class="ride-item-head">' +
+                  '<b style="font-size:13px;">' + escapeHtml(personLine) + '</b>' +
+                  '<span class="badge ' + badgeClass + '">' + escapeHtml(formatStatusLabel(r.status)) + '</span>' +
+                '</div>' +
+                '<div class="ride-item-meta">' +
+                  '<div>' + escapeHtml(r.pickupLabel) + ' → ' + escapeHtml(r.dropoffLabel) + '</div>' +
+                  '<div>' + (r.paymentMethod === 'card' ? 'Kartdan köçürmə' : 'Nağd') + ' • ' + (r.fare || 1) + ' ₼</div>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+
+        modal.classList.add('open');
+      }
+
+      function closeStatsModal() {
+        var modal = byId('modalStats');
+        if (modal) modal.classList.remove('open');
+      }
+
+      function closeAllMenus() {
+        ['passengerMenuDropdown', 'driverMenuDropdown'].forEach(function (id) {
+          var dd = byId(id);
+          if (dd) dd.classList.remove('open');
+        });
+        ['btnPassengerMenuToggle', 'btnDriverMenuToggle'].forEach(function (id) {
+          var btn = byId(id);
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+        });
+      }
+
+      function toggleMenu(btnId, dropdownId) {
+        var dd = byId(dropdownId);
+        var btn = byId(btnId);
+        if (!dd || !btn) return;
+        var willOpen = !dd.classList.contains('open');
+        closeAllMenus();
+        if (willOpen) {
+          dd.classList.add('open');
+          btn.setAttribute('aria-expanded', 'true');
+        }
+      }
+
+      function setPassengerFormHiddenAfterAccept(hideForm) {
+        var orderFlowEl = byId('passengerOrderFlow');
+        if (!orderFlowEl) return;
+        var hasAccount = !!loadPassengerAccount();
+        var shouldHide = !hasAccount || !!hideForm;
+        orderFlowEl.classList.toggle('hidden', shouldHide);
+        orderFlowEl.style.display = shouldHide ? 'none' : 'flex';
+      }
+
+      function scheduleRideDismiss(rideId) {
+        if (!rideId || dismissTimersByRideId[rideId]) return;
+
+        dismissTimersByRideId[rideId] = setTimeout(function () {
+          dismissingRideIds[rideId] = true;
+          var cardEl = document.querySelector('[data-ride-card-id="' + rideId + '"]');
+          if (cardEl) {
+            cardEl.classList.add('dismissing');
+          }
+
+          setTimeout(function () {
+            delete dismissTimersByRideId[rideId];
+            delete dismissingRideIds[rideId];
+
+            if (Array.isArray(state.passengerRideIds)) {
+              state.passengerRideIds = state.passengerRideIds.filter(function (id) { return id !== rideId; });
+            }
+            if (state.passengerRideId === rideId) {
+              state.passengerRideId = state.passengerRideIds[0] || null;
+            }
+            saveState();
+
+            var passengerActive = byId('screen-passenger') && byId('screen-passenger').classList.contains('active');
+            if (passengerActive) {
+              renderPassenger();
+            }
+          }, 420);
+        }, 5000);
+      }
+
+      /* =========================================
+         DRIVER LOGIC, MAP & QUEUE
+      ========================================= */
+      function getCurrentDriver() {
+        var drv = getDriver(state.selectedDriverViewId);
+        if (!drv && state.drivers.length > 0) {
+          drv = state.drivers[0];
+          state.selectedDriverViewId = drv.id;
+        }
+        return drv;
+      }
+
+      function promoteNextQueuedRide(driverId) {
+        var hasActive = state.rides.some(function (r) {
+          return r.driverId === driverId && r.status === 'active';
+        });
+        if (hasActive) return null;
+
+        var queued = state.rides
+          .filter(function (r) { return r.driverId === driverId && r.status === 'queued'; })
+          .sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+
+        if (queued.length > 0) {
+          var nextRide = queued[0];
+          nextRide.status = 'active';
+          state.nextRidePromptByDriver[driverId] = nextRide.id;
+          state.selectedRideIdByDriver[driverId] = nextRide.id;
+          return nextRide;
+        }
+        return null;
+      }
+
+      function updateDriverMapForRide(driver, ride) {
+        var mapCard = byId('driverSelectedMapCard');
+        if (!mapCard) return;
+
+        if (!ride || !driver || !driver.isOnline) {
+          mapCard.classList.add('hidden');
+          return;
+        }
+
+        mapCard.classList.remove('hidden');
+        var badgeEl = byId('driverMapRideBadge');
+        if (badgeEl) {
+          badgeEl.textContent = formatStatusLabel(ride.status);
+          badgeEl.className = 'badge ' + (ride.status === 'active' ? 'badge-green' : ride.status === 'queued' ? 'badge-blue' : 'badge-amber');
+        }
+
+        var carCoords = driver.coords || { lat: 40.4060, lng: 49.8620 };
+        var pickupCoords = ride.pickupCoords || hashStringToCoords(ride.pickupLabel || 'A', 0, 0);
+        var dropCoords = ride.dropoffCoords || hashStringToCoords(ride.dropoffLabel || 'B', 0.0025, 0.0035);
+
+        var carX = 64;
+        var carY = 132;
+        var pX = 132 + ((pickupCoords.lng * 10000) % 50) - 25;
+        var pY = 96 + ((pickupCoords.lat * 10000) % 30) - 15;
+        var dX = 276 + ((dropCoords.lng * 10000) % 36) - 18;
+        var dY = 62 + ((dropCoords.lat * 10000) % 30) - 15;
+
+        pX = Math.max(95, Math.min(230, pX));
+        pY = Math.max(45, Math.min(145, pY));
+        dX = Math.max(240, Math.min(325, dX));
+        dY = Math.max(40, Math.min(135, dY));
+
+        byId('pinDriverCar').setAttribute('transform', 'translate(' + carX.toFixed(1) + ', ' + carY.toFixed(1) + ')');
+        byId('pinPickup').setAttribute('transform', 'translate(' + pX.toFixed(1) + ', ' + pY.toFixed(1) + ')');
+        byId('pinDropoff').setAttribute('transform', 'translate(' + dX.toFixed(1) + ', ' + dY.toFixed(1) + ')');
+        byId('driverRouteLine').setAttribute('points', carX + ',' + carY + ' ' + pX + ',' + pY + ' ' + dX + ',' + dY);
+
+        byId('driverMapCoords').textContent = pickupCoords.lat.toFixed(4) + ', ' + pickupCoords.lng.toFixed(4);
+        byId('driverMapSummary').innerHTML =
+          '<div><b>Müştəri:</b> ' + escapeHtml(ride.passengerName || 'Müştəri') + (ride.passengerPhone ? ' (' + escapeHtml(ride.passengerPhone) + ')' : '') + '</div>' +
+          '<div><b>A:</b> ' + escapeHtml(ride.pickupLabel) + ' → <b>B:</b> ' + escapeHtml(ride.dropoffLabel) + ' • 1 ₼</div>';
+
+        var openBtn = byId('btnOpenExternalMap');
+        openBtn.onclick = function () {
+          var query = encodeURIComponent(pickupCoords.lat.toFixed(5) + ',' + pickupCoords.lng.toFixed(5));
+          window.open('https://www.google.com/maps/search/?api=1&query=' + query, '_blank', 'noopener');
+        };
+      }
+
+      function renderDriver() {
+        var switcher = byId('driverSwitcher');
+        switcher.innerHTML = state.drivers.map(function (d) {
+          return '<option value="' + escapeHtml(d.id) + '">' + escapeHtml(d.name) + ' (' + escapeHtml(d.car.split('/')[0].trim()) + ')</option>';
+        }).join('');
+
+        var drv = getCurrentDriver();
+        if (!drv) return;
+        switcher.value = drv.id;
+
+        var onlineBadge = byId('driverOnlineBadge');
+        onlineBadge.textContent = drv.isOnline ? 'Onlayn' : 'Xətdə deyil';
+        onlineBadge.className = 'badge ' + (drv.isOnline ? 'badge-green' : 'badge-gray');
+
+        var statusBanner = byId('driverStatusBanner');
+        if (drv.status !== 'approved') {
+          statusBanner.innerHTML = '<div class="status-card rejected"><div style="font-weight:800;">Hesab statusu: ' + escapeHtml(drv.status) + '</div><div style="font-size:12.5px;color:var(--text-muted);">Admin paneldən təsdiqlənməlidir.</div></div>';
+        } else {
+          statusBanner.innerHTML = '';
+        }
+
+        var nextBanner = byId('driverNextRideBanner');
+        var promptRideId = state.nextRidePromptByDriver[drv.id];
+        var activeRides = getDriverRides(drv.id, 'active');
+        var activeRide = activeRides[0] || null;
+
+        if (promptRideId && activeRide && activeRide.id === promptRideId) {
+          nextBanner.innerHTML =
+            '<div class="next-ride-banner">' +
+              '<div style="font-weight:900;font-size:15px;">Növbəti sifarişin vaxtıdır!</div>' +
+              '<div style="font-size:13px;">' + escapeHtml(activeRide.passengerName) + ' • ' + escapeHtml(activeRide.pickupLabel) + ' → ' + escapeHtml(activeRide.dropoffLabel) + '</div>' +
+              '<button type="button" class="btn btn-primary btn-sm" id="btnDismissNextBanner">Aydındır</button>' +
+            '</div>';
+          var dBtn = byId('btnDismissNextBanner');
+          if (dBtn) {
+            dBtn.addEventListener('click', function () {
+              delete state.nextRidePromptByDriver[drv.id];
+              saveState();
+              renderDriver();
+            });
+          }
+        } else {
+          nextBanner.innerHTML = '';
+        }
+
+        var activeEl = byId('driverActiveRide');
+        if (!drv.isOnline) {
+          activeEl.innerHTML = '<div class="empty-box">Sifarişləri görmək üçün aşağıdan <b>Onlayna keç</b>.</div>';
+        } else if (!activeRide) {
+          activeEl.innerHTML = '<div class="empty-box">Hazırda aktiv gediş yoxdur.</div>';
+        } else {
+          activeEl.innerHTML =
+            '<div class="ride-item selected-ride" data-select-ride="' + escapeHtml(activeRide.id) + '">' +
+              '<div class="ride-item-head">' +
+                '<div style="font-weight:800;">' + escapeHtml(activeRide.passengerName) + '</div>' +
+                '<span class="badge badge-green">Aktiv • 1 ₼</span>' +
+              '</div>' +
+              '<div class="ride-item-meta">' +
+                '<div><b>A:</b> ' + escapeHtml(activeRide.pickupLabel) + '</div>' +
+                '<div><b>B:</b> ' + escapeHtml(activeRide.dropoffLabel) + '</div>' +
+                '<div><b>Ödəniş:</b> ' + (activeRide.paymentMethod === 'card' ? 'Kartdan köçürmə' : 'Nağd') + '</div>' +
+              '</div>' +
+              '<button type="button" class="btn btn-primary btn-sm" id="btnCompleteActiveRide">Gedişi bitir</button>' +
+            '</div>';
+
+          byId('btnCompleteActiveRide').addEventListener('click', function (e) {
+            e.stopPropagation();
+            activeRide.status = 'completed';
+            var promoted = promoteNextQueuedRide(drv.id);
+            saveState();
+            renderDriver();
+            renderPassenger();
+            playSound('complete');
+            if (promoted) {
+              showToast('Gediş bitdi. Növbəti sifariş aktivləşdi!');
+            } else {
+              showToast('Gediş tamamlandı');
+            }
+          });
+        }
+
+        var pending = getDriverRides(drv.id, 'pending');
+        byId('driverPendingCount').textContent = String(pending.length);
+        var pendingEl = byId('driverPendingList');
+        if (!drv.isOnline || pending.length === 0) {
+          syncIncomingAlarm(false);
+          pendingEl.innerHTML = '<div class="empty-box">Gələn sifariş yoxdur.</div>';
+        } else {
+          syncIncomingAlarm(true);
+
+          var carCoords = drv.coords || { lat: 40.4060, lng: 49.8620 };
+          pendingEl.innerHTML = pending.map(function (r) {
+            var isSel = state.selectedRideIdByDriver[drv.id] === r.id;
+            var pickupCoords = r.pickupCoords || hashStringToCoords(r.pickupLabel || 'A', 0, 0);
+            var dropCoords = r.dropoffCoords || hashStringToCoords(r.dropoffLabel || 'B', 0.0025, 0.0035);
+
+            var carX = 56;
+            var carY = 114;
+            var pX = 132 + ((pickupCoords.lng * 10000) % 44) - 22;
+            var pY = 82 + ((pickupCoords.lat * 10000) % 24) - 12;
+            var dX = 278 + ((dropCoords.lng * 10000) % 34) - 17;
+            var dY = 52 + ((dropCoords.lat * 10000) % 24) - 12;
+
+            pX = Math.max(95, Math.min(225, pX));
+            pY = Math.max(38, Math.min(120, pY));
+            dX = Math.max(242, Math.min(326, dX));
+            dY = Math.max(34, Math.min(114, dY));
+
+            return (
+              '<div class="incoming-card ' + (isSel ? 'selected-ride' : '') + '" data-select-ride="' + escapeHtml(r.id) + '">' +
+                '<div class="ride-item-head">' +
+                  '<div style="font-weight:800;font-size:14px;">' + escapeHtml(r.passengerName) + (r.passengerPhone ? ' • ' + escapeHtml(r.passengerPhone) : '') + '</div>' +
+                  '<span class="badge badge-amber">Yeni • 1 ₼</span>' +
+                '</div>' +
+                '<div class="map-container">' +
+                  '<svg class="incoming-map-svg" viewBox="0 0 360 148" xmlns="http://www.w3.org/2000/svg">' +
+                    '<rect width="360" height="148" fill="#0c1016"></rect>' +
+                    '<path d="M0 80 Q 120 74 210 84 T 360 72" stroke="#1f2937" stroke-width="12" fill="none"></path>' +
+                    '<path d="M0 80 Q 120 74 210 84 T 360 72" stroke="#374151" stroke-width="1.5" stroke-dasharray="6 6" fill="none"></path>' +
+                    '<path d="M110 0 L 146 148" stroke="#1f2937" stroke-width="9" fill="none"></path>' +
+                    '<path d="M262 0 L 240 148" stroke="#1f2937" stroke-width="7" fill="none"></path>' +
+                    '<polyline points="' + carX + ',' + carY + ' ' + pX.toFixed(1) + ',' + pY.toFixed(1) + ' ' + dX.toFixed(1) + ',' + dY.toFixed(1) + '" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5 5" opacity="0.75"></polyline>' +
+                    '<g transform="translate(' + carX + ', ' + carY + ')">' +
+                      '<circle r="13" fill="#141416" stroke="#22c55e" stroke-width="2"></circle>' +
+                      '<text y="4" text-anchor="middle" font-size="11">🚕</text>' +
+                    '</g>' +
+                    '<g transform="translate(' + pX.toFixed(1) + ', ' + pY.toFixed(1) + ')">' +
+                      '<circle r="13" fill="rgba(56, 189, 248, 0.22)"></circle>' +
+                      '<circle r="6" fill="#38bdf8" stroke="#082f49" stroke-width="2"></circle>' +
+                    '</g>' +
+                    '<g transform="translate(' + dX.toFixed(1) + ', ' + dY.toFixed(1) + ')">' +
+                      '<circle r="13" fill="rgba(245, 158, 11, 0.22)"></circle>' +
+                      '<circle r="6" fill="#f59e0b" stroke="#451a03" stroke-width="2"></circle>' +
+                    '</g>' +
+                  '</svg>' +
+                  '<div class="map-bar">' +
+                    '<div class="map-legend">' +
+                      '<span class="legend-item"><i class="legend-dot" style="background:#38bdf8;"></i>Müştəri</span>' +
+                      '<span class="legend-item"><i class="legend-dot" style="background:#f59e0b;"></i>Gedəcəyi yer</span>' +
+                    '</div>' +
+                    '<span class="coord-text">' + dropCoords.lat.toFixed(4) + ', ' + dropCoords.lng.toFixed(4) + '</span>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="status-route">' +
+                  '<div><b>A (Götürülmə):</b> ' + escapeHtml(r.pickupLabel) + '</div>' +
+                  '<div><b>B (Gedəcəyi yer):</b> ' + escapeHtml(r.dropoffLabel) + '</div>' +
+                  '<div><b>Ödəniş:</b> ' + (r.paymentMethod === 'card' ? 'Kartdan köçürmə' : 'Nağd') + ' • 1 ₼</div>' +
+                '</div>' +
+                '<div class="btn-row">' +
+                  '<button type="button" class="btn btn-primary btn-sm btn-accept-ride" data-ride-id="' + escapeHtml(r.id) + '">Qəbul et</button>' +
+                  '<button type="button" class="btn btn-danger btn-sm btn-reject-ride" data-ride-id="' + escapeHtml(r.id) + '">İmtina et</button>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+
+        Array.prototype.forEach.call(pendingEl.querySelectorAll('.incoming-card'), function (card) {
+          card.addEventListener('click', function () {
+            var rId = card.getAttribute('data-select-ride');
+            if (!rId) return;
+            state.selectedRideIdByDriver[drv.id] = rId;
+            saveState();
+            renderDriver();
+          });
+        });
+
+        Array.prototype.forEach.call(pendingEl.querySelectorAll('.btn-accept-ride'), function (btn) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var rId = btn.getAttribute('data-ride-id');
+            var ride = state.rides.find(function (item) { return item.id === rId; });
+            if (!ride) return;
+            var hasActive = state.rides.some(function (item) {
+              return item.driverId === drv.id && item.status === 'active';
+            });
+            ride.status = hasActive ? 'queued' : 'active';
+            state.selectedRideIdByDriver[drv.id] = ride.id;
+            saveState();
+            renderDriver();
+            renderPassenger();
+            stopIncomingAlarm();
+            playSound('accept');
+            showToast(hasActive ? 'Sifariş növbəyə əlavə edildi' : 'Sifariş qəbul edildi');
+          });
+        });
+
+        Array.prototype.forEach.call(pendingEl.querySelectorAll('.btn-reject-ride'), function (btn) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var rId = btn.getAttribute('data-ride-id');
+            var ride = state.rides.find(function (item) { return item.id === rId; });
+            if (!ride) return;
+            ride.status = 'rejected';
+            saveState();
+            renderDriver();
+            renderPassenger();
+            stopIncomingAlarm();
+            playSound('reject');
+            showToast('Sifarişdən imtina edildi');
+          });
+        });
+
+        // Single map card: ONLY active/queued ride (pending rides already have their own embedded map card)
+        var selectedId = state.selectedRideIdByDriver[drv.id];
+        var mapRide = null;
+        if (selectedId) {
+          mapRide = state.rides.find(function (r) {
+            return r.id === selectedId && r.driverId === drv.id && (r.status === 'active' || r.status === 'queued');
+          }) || null;
+        }
+        if (!mapRide) {
+          mapRide = activeRide;
+        }
+        updateDriverMapForRide(drv, mapRide);
+      }
+
+      function syncSlideUi(isOnline) {
+        var track = byId('slideTrack');
+        var thumb = byId('slideThumb');
+        var label = byId('slideLabel');
+        if (!track || !thumb || !label) return;
+
+        track.classList.toggle('online', !!isOnline);
+        track.classList.toggle('offline', !isOnline);
+        label.textContent = isOnline ? 'Oflayn olmaq' : 'Onlayna keç';
+
+        var maxX = Math.max(0, track.clientWidth - thumb.clientWidth - 12);
+        thumb.style.transform = 'translateX(' + (isOnline ? maxX : 0) + 'px)';
+      }
+
+      function setupSlideToggle() {
+        var track = byId('slideTrack');
+        var thumb = byId('slideThumb');
+        if (!track || !thumb) return;
+
+        var dragging = false;
+        var moved = false;
+        var startX = 0;
+        var currentX = 0;
+
+        function toggleDriverOnline() {
+          var drv = getCurrentDriver();
+          if (!drv) return;
+          drv.isOnline = !drv.isOnline;
+          if (!drv.isOnline) stopIncomingAlarm();
+          saveState();
+          syncSlideUi(drv.isOnline);
+          renderDriver();
+          playSound(drv.isOnline ? 'online' : 'offline');
+          showToast(drv.isOnline ? drv.name + ' onlayn oldu' : drv.name + ' oflayn oldu');
+        }
+
+        function onStart(clientX) {
+          dragging = true;
+          moved = false;
+          startX = clientX;
+          thumb.classList.add('dragging');
+        }
+
+        function onMove(clientX) {
+          if (!dragging) return;
+          var drv = getCurrentDriver();
+          var isOnline = drv ? !!drv.isOnline : false;
+          var maxX = Math.max(0, track.clientWidth - thumb.clientWidth - 12);
+          var delta = clientX - startX;
+          if (Math.abs(delta) > 6) moved = true;
+
+          var baseX = isOnline ? maxX : 0;
+          currentX = Math.max(0, Math.min(maxX, baseX + delta));
+          thumb.style.transform = 'translateX(' + currentX + 'px)';
+        }
+
+        function onEnd() {
+          if (!dragging) return;
+          dragging = false;
+          thumb.classList.remove('dragging');
+
+          var drv = getCurrentDriver();
+          if (!drv) return;
+
+          if (!moved) {
+            toggleDriverOnline();
+            return;
+          }
+
+          var maxX = Math.max(0, track.clientWidth - thumb.clientWidth - 12);
+          var nextOnline = currentX > maxX * 0.55;
+          if (nextOnline !== drv.isOnline) {
+            drv.isOnline = nextOnline;
+            if (!drv.isOnline) stopIncomingAlarm();
+            saveState();
+            renderDriver();
+            playSound(nextOnline ? 'online' : 'offline');
+            showToast(drv.isOnline ? drv.name + ' onlayn oldu' : drv.name + ' oflayn oldu');
+          }
+          syncSlideUi(drv.isOnline);
+        }
+
+        track.addEventListener('pointerdown', function (e) {
+          track.setPointerCapture(e.pointerId);
+          onStart(e.clientX);
+        });
+        track.addEventListener('pointermove', function (e) {
+          onMove(e.clientX);
+        });
+        track.addEventListener('pointerup', onEnd);
+        track.addEventListener('pointercancel', onEnd);
+      }
+
+      /* =========================================
+         ADMIN RENDER
+      ========================================= */
+      function renderAdmin() {
+        var drvList = byId('adminDriverList');
+        drvList.innerHTML = state.drivers.map(function (d) {
+          var statusBadge = d.status === 'approved'
+            ? 'badge-green'
+            : d.status === 'blocked'
+              ? 'badge-red'
+              : 'badge-amber';
+          return (
+            '<div class="ride-item">' +
+              '<div class="ride-item-head">' +
+                '<div><b>' + escapeHtml(d.name) + '</b> <span style="color:var(--text-muted);font-size:12px;">' + escapeHtml(d.car) + '</span></div>' +
+                '<span class="badge ' + statusBadge + '">' + escapeHtml(d.status) + '</span>' +
+              '</div>' +
+              '<div class="btn-row">' +
+                '<button type="button" class="btn btn-primary btn-sm btn-adm-status" data-id="' + escapeHtml(d.id) + '" data-status="approved">Təsdiqlə</button>' +
+                '<button type="button" class="btn btn-danger btn-sm btn-adm-status" data-id="' + escapeHtml(d.id) + '" data-status="blocked">Blokla</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        Array.prototype.forEach.call(drvList.querySelectorAll('.btn-adm-status'), function (btn) {
+          btn.addEventListener('click', function () {
+            var d = getDriver(btn.getAttribute('data-id'));
+            if (!d) return;
+            d.status = btn.getAttribute('data-status');
+            saveState();
+            renderAdmin();
+            showToast(d.name + ' yeniləndi');
+          });
+        });
+
+        var rideList = byId('adminRideList');
+        if (state.rides.length === 0) {
+          rideList.innerHTML = '<div class="empty-box">Sifariş yoxdur.</div>';
+        } else {
+          rideList.innerHTML = state.rides.map(function (r) {
+            var d = getDriver(r.driverId);
+            return (
+              '<div class="ride-item">' +
+                '<div class="ride-item-head">' +
+                  '<b>' + escapeHtml(r.passengerName) + ' → ' + escapeHtml(d ? d.name : r.driverId) + '</b>' +
+                  '<span class="badge badge-gray">' + escapeHtml(formatStatusLabel(r.status)) + '</span>' +
+                '</div>' +
+                '<div class="ride-item-meta">' + escapeHtml(r.pickupLabel) + ' → ' + escapeHtml(r.dropoffLabel) + ' • 1 ₼</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+      }
+
+      /* =========================================
+         EVENT BINDINGS
+      ========================================= */
+      document.addEventListener('DOMContentLoaded', function () {
+        // Role selection
+        byId('btnChoosePassenger').addEventListener('click', function () {
+          setSavedRole('passenger');
+          showScreen('passenger');
+        });
+        byId('btnChooseDriver').addEventListener('click', function () {
+          setSavedRole('driver');
+          showScreen('driver');
+        });
+
+        // Header menus & exits
+        var btnPassengerBack = byId('btnPassengerBack');
+        if (btnPassengerBack) {
+          btnPassengerBack.addEventListener('click', function () {
+            setSavedRole(null);
+            showScreen('role');
+          });
+        }
+        var btnPassengerMenuToggle = byId('btnPassengerMenuToggle');
+        if (btnPassengerMenuToggle) {
+          btnPassengerMenuToggle.addEventListener('click', function (e) {
+            e.stopPropagation();
+            toggleMenu('btnPassengerMenuToggle', 'passengerMenuDropdown');
+          });
+        }
+        var menuPassengerAccountSettings = byId('menuPassengerAccountSettings');
+        if (menuPassengerAccountSettings) {
+          menuPassengerAccountSettings.addEventListener('click', function () {
+            closeAllMenus();
+            openPassengerAccountEditor();
+          });
+        }
+        var menuPassengerStats = byId('menuPassengerStats');
+        if (menuPassengerStats) {
+          menuPassengerStats.addEventListener('click', function () {
+            closeAllMenus();
+            openStatsModal('passenger');
+          });
+        }
+        var btnPassengerExit = byId('btnPassengerExit');
+        if (btnPassengerExit) {
+          btnPassengerExit.addEventListener('click', function () {
+            setSavedRole(null);
+            showScreen('role');
+          });
+        }
+        byId('btnDriverMenuToggle').addEventListener('click', function (e) {
+          e.stopPropagation();
+          toggleMenu('btnDriverMenuToggle', 'driverMenuDropdown');
+        });
+        byId('menuDriverStats').addEventListener('click', function () {
+          closeAllMenus();
+          openStatsModal('driver');
+        });
+        byId('menuDriverAccountSettings').addEventListener('click', function () {
+          closeAllMenus();
+          var drv = getCurrentDriver();
+          showToast(drv ? (drv.name + ' • ' + drv.car) : 'Sürücü hesabı');
+        });
+        byId('btnDriverExit').addEventListener('click', function () {
+          setSavedRole(null);
+          showScreen('role');
+        });
+        byId('btnCloseStatsModal').addEventListener('click', closeStatsModal);
+        byId('modalStats').addEventListener('click', function (e) {
+          if (e.target === byId('modalStats')) closeStatsModal();
+        });
+        document.addEventListener('click', function () {
+          closeAllMenus();
+        });
+
+        // Secret Admin PIN trigger (5 taps on v1.0)
+        byId('versionTap').addEventListener('click', function () {
+          versionTapCount += 1;
+          clearTimeout(versionTapTimer);
+          versionTapTimer = setTimeout(function () { versionTapCount = 0; }, 1400);
+          if (versionTapCount >= 5) {
+            versionTapCount = 0;
+            byId('inputAdminPin').value = '';
+            byId('modalAdminPin').classList.add('open');
+            setTimeout(function () { byId('inputAdminPin').focus(); }, 80);
+          }
+        });
+
+        // Passenger persistent account save
+        var nameInput = byId('inputPassengerName');
+        if (nameInput) {
+          nameInput.addEventListener('input', function () {
+            renderAvatarPreview(nameInput.value, draftAvatarDataUrl);
+          });
+        }
+
+        var accForm = byId('passengerAccountSetup');
+        if (accForm) {
+          var saveAccBtn = byId('btnSavePassengerAccount');
+          if (saveAccBtn) {
+            saveAccBtn.addEventListener('click', function () {
+              var name = byId('inputPassengerName').value.trim();
+              var phone = byId('inputPassengerPhone').value.trim();
+              if (!name || !phone) {
+                showToast('Ad və telefon nömrəsini daxil edin');
+                return;
+              }
+              savePassengerAccount({ name: name, phone: phone, avatar: draftAvatarDataUrl });
+              showToast('Hesab ayarları yadda saxlanıldı');
+              syncPassengerHeaderNav();
+              renderPassenger();
+              setPassengerFormHiddenAfterAccept(false);
+            });
+          }
+        }
+
+        byId('btnCloseAccountModal').addEventListener('click', closePassengerAccountEditor);
+        byId('modalAccountSettings').addEventListener('click', function (e) {
+          if (e.target === byId('modalAccountSettings')) closePassengerAccountEditor();
+        });
+        byId('modalPassengerName').addEventListener('input', function () {
+          var val = byId('modalPassengerName').value;
+          byId('accountModalName').textContent = val.trim() || 'Müştəri';
+          if (!draftAvatarDataUrl) {
+            byId('accountModalAvatar').textContent = getInitials(val);
+          }
+        });
+        byId('btnSaveAccountModal').addEventListener('click', function () {
+          var name = byId('modalPassengerName').value.trim();
+          var phone = byId('modalPassengerPhone').value.trim();
+          if (!name || !phone) {
+            showToast('Ad və telefon nömrəsini daxil edin');
+            return;
+          }
+          savePassengerAccount({ name: name, phone: phone, avatar: draftAvatarDataUrl });
+          closePassengerAccountEditor();
+          showToast('Hesab ayarları yeniləndi');
+          renderPassenger();
+        });
+        byId('btnSubmitAdminPin').addEventListener('click', function () {
+          var pin = byId('inputAdminPin').value.trim();
+          if (pin === ADMIN_PIN) {
+            byId('modalAdminPin').classList.remove('open');
+            showScreen('admin');
+          } else {
+            showToast('Yanlış PIN kod');
+            byId('inputAdminPin').value = '';
+          }
+        });
+        byId('btnAdminClose').addEventListener('click', function () {
+          var saved = getSavedRole();
+          if (saved === 'passenger' || saved === 'driver') {
+            showScreen(saved);
+          } else {
+            showScreen('role');
+          }
+        });
+
+        // Admin add driver
+        byId('btnAdminAddDriver').addEventListener('click', function () {
+          var name = byId('adminNewDriverName').value.trim();
+          var car = byId('adminNewDriverCar').value.trim();
+          if (!name || !car) {
+            showToast('Ad və avtomobil məlumatını yazın');
+            return;
+          }
+          state.drivers.push({
+            id: 'd_' + Date.now(),
+            name: name,
+            car: car,
+            status: 'pending',
+            isOnline: false,
+            cardNumber: '4169 7388 0000 0000',
+            coords: { lat: 40.4070, lng: 49.8650 }
+          });
+          byId('adminNewDriverName').value = '';
+          byId('adminNewDriverCar').value = '';
+          saveState();
+          renderAdmin();
+          showToast(name + ' gözləyən sürücü kimi əlavə edildi');
+        });
+
+        // Admin reset demo
+        byId('btnResetDemo').addEventListener('click', function () {
+          state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+          saveState();
+          renderAdmin();
+          showToast('Demo məlumatlar sıfırlandı ✓');
+        });
+
+        // Passenger Pickup options
+        byId('optPickupGps').addEventListener('click', function () { setPickupMode('gps'); });
+        byId('optPickupManual').addEventListener('click', function () { setPickupMode('manual'); });
+
+        // Interactive SVG Map Pin
+        byId('villageMapSvg').addEventListener('click', function (e) {
+          var svg = byId('villageMapSvg');
+          var rect = svg.getBoundingClientRect();
+          var x = Math.max(16, Math.min(344, ((e.clientX - rect.left) / rect.width) * 360));
+          var y = Math.max(16, Math.min(154, ((e.clientY - rect.top) / rect.height) * 170));
+          byId('mapPin').setAttribute('transform', 'translate(' + x.toFixed(1) + ', ' + y.toFixed(1) + ')');
+          selectedCoords.lat = 40.4000 + (1 - y / 170) * 0.0200;
+          selectedCoords.lng = 49.8500 + (x / 360) * 0.0350;
+          byId('mapCoordDisplay').textContent = selectedCoords.lat.toFixed(4) + ', ' + selectedCoords.lng.toFixed(4);
+        });
+
+        // Quick destination chips
+        Array.prototype.forEach.call(document.querySelectorAll('.chip[data-dest]'), function (chip) {
+          chip.addEventListener('click', function () {
+            byId('inputDestination').value = chip.getAttribute('data-dest');
+            playSound('tap');
+          });
+        });
+
+        // Payment options
+        byId('optPayCash').addEventListener('click', function () { setPaymentMethod('cash'); });
+        byId('optPayCard').addEventListener('click', function () { setPaymentMethod('card'); });
+
+        // Call Taxi -> Open Driver Selection Sheet
+        byId('btnCallTaxi').addEventListener('click', openDriverSelectionSheet);
+        byId('btnCloseDriverSheet').addEventListener('click', closeDriverSelectionSheet);
+        byId('sheetDriverSelect').addEventListener('click', function (e) {
+          if (e.target === byId('sheetDriverSelect')) closeDriverSelectionSheet();
+        });
+
+        // Driver switcher
+        byId('driverSwitcher').addEventListener('change', function (e) {
+          state.selectedDriverViewId = e.target.value;
+          saveState();
+          renderDriver();
+        });
+
+        // Setup slide-to-toggle pill button
+        setupSlideToggle();
+
+        // Restore saved role on load
+        var savedRole = getSavedRole();
+        if (savedRole === 'passenger' || savedRole === 'driver') {
+          showScreen(savedRole);
+        } else {
+          showScreen('role');
+        }
+
+        fbStart();
+
+        // Canlı sürücü hərəkəti simulyasiyası (aktiv gediş zamanı koordinatları yeniləyir)
+        if (!driverLiveSimTimer) {
+          driverLiveSimTimer = setInterval(function () {
+            var activeRides = state.rides.filter(function (r) { return r.status === 'active'; });
+            if (activeRides.length === 0) return;
+
+            var changed = false;
+            activeRides.forEach(function (ride) {
+              var drv = getDriver(ride.driverId);
+              if (!drv || !drv.isOnline) return;
+              if (!drv.coords) drv.coords = { lat: 40.4060, lng: 49.8620 };
+              var target = ride.pickupCoords || { lat: 40.4093, lng: 49.8671 };
+
+              var dLat = target.lat - drv.coords.lat;
+              var dLng = target.lng - drv.coords.lng;
+              var dist = Math.sqrt(dLat * dLat + dLng * dLng);
+              if (dist > 0.00025) {
+                var step = 0.00022;
+                drv.coords.lat += (dLat / dist) * step;
+                drv.coords.lng += (dLng / dist) * step;
+                changed = true;
+              }
+            });
+
+            if (changed) {
+              saveState();
+              var passengerActive = byId('screen-passenger') && byId('screen-passenger').classList.contains('active');
+              var driverActive = byId('screen-driver') && byId('screen-driver').classList.contains('active');
+              if (passengerActive) renderPassenger();
+              if (driverActive) renderDriver();
+            }
+          }, 2200);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
