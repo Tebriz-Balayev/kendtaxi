@@ -2062,7 +2062,7 @@
          PASSENGER LOGIC & RENDER
       ========================================= */
       /* ===== REAL XƏRİTƏ + GPS (Leaflet / OpenStreetMap) ===== */
-      var KM = {}, kLocs = {}, kLocStr = '', kDC = null, kWatch = null, kWatchId = null, kLastSend = 0;
+      var KM = {}, kRC = {}, kLocs = {}, kLocStr = '', kDC = null, kWatch = null, kWatchId = null, kLastSend = 0;
       function kGet(key, host, h) {
         var m = KM[key];
         if (!m) {
@@ -2070,7 +2070,7 @@
           el.style.cssText = 'width:100%;height:' + h + 'px;border-radius:12px;overflow:hidden;isolation:isolate;background:#0c1016';
           host.appendChild(el);
           var map = L.map(el).setView([40.4093, 49.8671], 14);
-          L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+          L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap | Marşrut: OSRM' }).addTo(map);
           m = KM[key] = { map: map, el: el, mk: {}, line: null, fitKey: '', init: false };
         } else if (m.el.parentNode !== host) {
           host.appendChild(m.el);
@@ -2099,8 +2099,48 @@
         else m.map.fitBounds(pts, { padding: [30, 30], maxZoom: 17 });
       }
       function kLine(m, pts) {
-        if (m.line) { m.map.removeLayer(m.line); m.line = null; }
-        if (pts.length === 2) m.line = L.polyline(pts, { color: '#38bdf8', weight: 3, dashArray: '6 6' }).addTo(m.map);
+        if (pts.length < 2) {
+          if (m.line) { m.map.removeLayer(m.line); m.line = null; }
+          if (m.route) { m.map.removeLayer(m.route); m.route = null; }
+          m.routeText = '';
+          return;
+        }
+        if (m.route) return;
+        if (m.line) m.map.removeLayer(m.line);
+        m.line = L.polyline(pts, { color: '#38bdf8', weight: 3, dashArray: '6 6' }).addTo(m.map);
+      }
+      function kRoutePath(m, a, b, elId) {
+        if (!a || !b) { m.routeKey = ''; m.routeText = ''; return; }
+        var bk = b.lat.toFixed(5) + ',' + b.lng.toFixed(5);
+        if (m.routeB !== bk) {
+          m.routeB = bk; m.routeKey = ''; m.routeText = '';
+          if (m.route) { m.map.removeLayer(m.route); m.route = null; }
+        }
+        var key = a.lat.toFixed(3) + ',' + a.lng.toFixed(3) + ';' + bk;
+        function show(r) {
+          if (m.routeKey !== key) return;
+          if (m.line) { m.map.removeLayer(m.line); m.line = null; }
+          if (m.route) m.map.removeLayer(m.route);
+          m.route = L.polyline(r.geometry.coordinates.map(function (c) { return [c[1], c[0]]; }), { color: '#38bdf8', weight: 5, opacity: 0.9 }).addTo(m.map);
+          m.routeText = (r.distance / 1000).toFixed(1) + ' km • ' + Math.max(1, Math.round(r.duration / 60)) + ' dəq';
+          var el = byId(elId);
+          if (el) el.textContent = m.routeText;
+        }
+        m.routeKey = key;
+        if (kRC[key]) { show(kRC[key]); return; }
+        var now = Date.now();
+        if (now - (m.routeAt || 0) < 8000) return;
+        m.routeAt = now;
+        var q = '/route/v1/driving/' + a.lng + ',' + a.lat + ';' + b.lng + ',' + b.lat + '?overview=full&geometries=geojson';
+        function ask(base, next) {
+          fetch(base + q).then(function (r) { return r.json(); }).then(function (j) {
+            if (!j.routes || !j.routes[0]) throw new Error('x');
+            if (Object.keys(kRC).length > 60) kRC = {};
+            kRC[key] = j.routes[0];
+            show(j.routes[0]);
+          }).catch(function () { if (next) ask(next); });
+        }
+        ask('https://routing.openstreetmap.de/routed-car', 'https://router.project-osrm.org');
       }
       function kLocate(ok, fail) {
         if (!navigator.geolocation) { fail(); return; }
@@ -2136,9 +2176,10 @@
         var l = kLocs[ride.driverId];
         if (l) { kMark(m, 'd', l, null, true); pts.push([l.lat, l.lng]); } else { kDrop(m, 'd'); }
         kLine(m, pts);
+        kRoutePath(m, l, ride.pickupMode === 'gps' ? ride.pickupCoords : null, 'trackNote');
         kFit(m, ride.id + ':' + pts.length, pts);
         var note = byId('trackNote');
-        if (note) note.textContent = l ? '' : 'Sürücünün yeri hələ görünmür';
+        if (note) note.textContent = l ? (m.routeText || '') : 'Sürücünün yeri hələ görünmür';
       }
       function kDriverUpdate(driver, ride) {
         if (typeof L === 'undefined') return;
@@ -2151,6 +2192,7 @@
         var l = kLocs[driver.id];
         if (l) { kMark(m, 'd', l, null, true); pts.push([l.lat, l.lng]); } else { kDrop(m, 'd'); }
         kLine(m, pts);
+        kRoutePath(m, l, ride.pickupMode === 'gps' ? ride.pickupCoords : null, 'driverMapCoords');
         kFit(m, ride.id + ':' + pts.length, pts);
       }
       function kDriverGpsEnsure(drv) {
@@ -2772,7 +2814,7 @@
         var pickupCoords = ride.pickupCoords || { lat: 0, lng: 0 };
         kDriverUpdate(driver, ride);
 
-        byId('driverMapCoords').textContent = ride.pickupMode === 'gps' ? pickupCoords.lat.toFixed(4) + ', ' + pickupCoords.lng.toFixed(4) : 'Ünvan yazılıb';
+        byId('driverMapCoords').textContent = (KM.drv && KM.drv.routeText) ? KM.drv.routeText : (ride.pickupMode === 'gps' ? pickupCoords.lat.toFixed(4) + ', ' + pickupCoords.lng.toFixed(4) : 'Ünvan yazılıb');
         byId('driverMapSummary').innerHTML =
           '<div><b>Müştəri:</b> ' + escapeHtml(ride.passengerName || 'Müştəri') + (ride.passengerPhone ? ' (' + escapeHtml(ride.passengerPhone) + ')' : '') + '</div>' +
           '<div><b>A:</b> ' + escapeHtml(ride.pickupLabel) + ' → <b>B:</b> ' + escapeHtml(ride.dropoffLabel) + ' • 1 ₼</div>';
