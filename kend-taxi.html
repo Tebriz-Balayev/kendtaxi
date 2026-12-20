@@ -1165,6 +1165,13 @@
       gap: 14px;
     }
   </style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<style>
+.kdot{background:none;border:none}
+.kpin{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 4px rgba(56,189,248,.35)}
+.ktaxi{font-size:24px;line-height:26px;text-align:center}
+</style>
 </head>
 <body>
   <div class="app-shell">
@@ -1293,32 +1300,7 @@
             </div>
 
             <div id="gpsMapWrapper" class="map-container hidden">
-              <svg id="villageMapSvg" class="map-svg" viewBox="0 0 360 170" xmlns="http://www.w3.org/2000/svg">
-                <rect width="360" height="170" fill="#0d1117"></rect>
-                <!-- Roads -->
-                <path d="M0 88 Q 110 82 190 92 T 360 80" stroke="#1f2937" stroke-width="14" fill="none"></path>
-                <path d="M0 88 Q 110 82 190 92 T 360 80" stroke="#374151" stroke-width="1.5" stroke-dasharray="6 6" fill="none"></path>
-                <path d="M125 0 L 145 170" stroke="#1f2937" stroke-width="10" fill="none"></path>
-                <path d="M265 0 L 245 170" stroke="#1f2937" stroke-width="8" fill="none"></path>
-                <!-- Village Landmarks -->
-                <rect x="42" y="28" width="44" height="28" rx="5" fill="#16202a" stroke="#263445"></rect>
-                <text x="64" y="45" fill="#9ca3af" font-size="9" text-anchor="middle" font-weight="600">Məktəb</text>
-
-                <rect x="166" y="24" width="52" height="30" rx="5" fill="#16202a" stroke="#263445"></rect>
-                <text x="192" y="42" fill="#9ca3af" font-size="9" text-anchor="middle" font-weight="600">Bazar</text>
-
-                <rect x="282" y="112" width="58" height="28" rx="5" fill="#16202a" stroke="#263445"></rect>
-                <text x="311" y="129" fill="#9ca3af" font-size="9" text-anchor="middle" font-weight="600">Xəstəxana</text>
-
-                <rect x="168" y="116" width="54" height="28" rx="5" fill="#16202a" stroke="#263445"></rect>
-                <text x="195" y="133" fill="#9ca3af" font-size="9" text-anchor="middle" font-weight="600">Mərkəz</text>
-
-                <!-- Pickup Pin -->
-                <g id="mapPin" transform="translate(180, 86)">
-                  <circle r="14" fill="rgba(56,189,248,0.22)"></circle>
-                  <circle r="6" fill="#38bdf8" stroke="#082f49" stroke-width="2"></circle>
-                </g>
-              </svg>
+              <div id="pickMapHost"></div>
               <div class="map-bar">
                 <span>Xəritəyə toxunub yeri seç</span>
                 <span id="mapCoordDisplay" class="coord-text">40.4093, 49.8671</span>
@@ -1473,38 +1455,11 @@
         </div>
 
         <div class="map-container">
-          <svg id="driverMapSvg" class="driver-map-svg" viewBox="0 0 360 186" xmlns="http://www.w3.org/2000/svg">
-            <rect width="360" height="186" fill="#0c1016"></rect>
-            <path d="M0 98 Q 120 90 210 102 T 360 88" stroke="#1f2937" stroke-width="14" fill="none"></path>
-            <path d="M0 98 Q 120 90 210 102 T 360 88" stroke="#374151" stroke-width="1.5" stroke-dasharray="6 6" fill="none"></path>
-            <path d="M110 0 L 148 186" stroke="#1f2937" stroke-width="10" fill="none"></path>
-            <path d="M262 0 L 240 186" stroke="#1f2937" stroke-width="8" fill="none"></path>
-
-            <polyline id="driverRouteLine" points="64,132 140,96 280,62" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5 5" opacity="0.7"></polyline>
-
-            <!-- Driver Car Pin -->
-            <g id="pinDriverCar" transform="translate(64, 132)">
-              <circle r="16" fill="rgba(34, 197, 94, 0.16)"></circle>
-              <circle r="12" fill="#141416" stroke="#22c55e" stroke-width="2"></circle>
-              <text y="4" text-anchor="middle" font-size="12">🚕</text>
-            </g>
-
-            <!-- Pickup Blue Dot (Customer) -->
-            <g id="pinPickup" transform="translate(140, 96)">
-              <circle r="15" fill="rgba(56, 189, 248, 0.22)"></circle>
-              <circle r="6.5" fill="#38bdf8" stroke="#082f49" stroke-width="2.2"></circle>
-            </g>
-
-            <!-- Dropoff Yellow Dot (Destination) -->
-            <g id="pinDropoff" transform="translate(280, 62)">
-              <circle r="15" fill="rgba(245, 158, 11, 0.22)"></circle>
-              <circle r="6.5" fill="#f59e0b" stroke="#451a03" stroke-width="2.2"></circle>
-            </g>
-          </svg>
+          <div id="driverMapHost"></div>
           <div class="map-bar">
             <div class="map-legend">
               <span class="legend-item"><i class="legend-dot" style="background:#38bdf8;"></i>Müştəri</span>
-              <span class="legend-item"><i class="legend-dot" style="background:#f59e0b;"></i>Gedəcəyi yer</span>
+              
               <span class="legend-item">🚕 Sən</span>
             </div>
             <span id="driverMapCoords" class="coord-text">40.4093, 49.8671</span>
@@ -1894,11 +1849,15 @@
             });
           });
           fbReady = true;
+          var ls = JSON.stringify(d.loc || {});
+          var locChanged = ls !== kLocStr;
+          kLocStr = ls;
+          kLocs = d.loc || {};
           if (changed) {
             state.rides.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
             saveState();
-            fbRender();
           }
+          if (changed || locChanged) fbRender();
           fbPush();
         }).catch(function () {});
       }
@@ -2102,6 +2061,119 @@
       /* =========================================
          PASSENGER LOGIC & RENDER
       ========================================= */
+      /* ===== REAL XƏRİTƏ + GPS (Leaflet / OpenStreetMap) ===== */
+      var KM = {}, kLocs = {}, kLocStr = '', kDC = null, kWatch = null, kWatchId = null, kLastSend = 0;
+      function kGet(key, host, h) {
+        var m = KM[key];
+        if (!m) {
+          var el = document.createElement('div');
+          el.style.cssText = 'width:100%;height:' + h + 'px;border-radius:12px;overflow:hidden;isolation:isolate;background:#0c1016';
+          host.appendChild(el);
+          var map = L.map(el).setView([40.4093, 49.8671], 14);
+          L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+          m = KM[key] = { map: map, el: el, mk: {}, line: null, fitKey: '', init: false };
+        } else if (m.el.parentNode !== host) {
+          host.appendChild(m.el);
+        }
+        setTimeout(function () { m.map.invalidateSize(); }, 60);
+        return m;
+      }
+      function kIcon(color, taxi) {
+        return L.divIcon({
+          className: 'kdot', iconSize: [26, 26], iconAnchor: [13, 13],
+          html: taxi ? '<div class="ktaxi">🚕</div>' : '<div class="kpin" style="background:' + color + '"></div>'
+        });
+      }
+      function kMark(m, key, ll, color, taxi) {
+        var pos = [ll.lat, ll.lng];
+        if (m.mk[key]) { m.mk[key].setLatLng(pos); return; }
+        m.mk[key] = L.marker(pos, { icon: kIcon(color, taxi) }).addTo(m.map);
+      }
+      function kDrop(m, key) {
+        if (m.mk[key]) { m.map.removeLayer(m.mk[key]); delete m.mk[key]; }
+      }
+      function kFit(m, fitKey, pts) {
+        if (!pts.length || m.fitKey === fitKey) return;
+        m.fitKey = fitKey;
+        if (pts.length === 1) m.map.setView(pts[0], 17);
+        else m.map.fitBounds(pts, { padding: [30, 30], maxZoom: 17 });
+      }
+      function kLine(m, pts) {
+        if (m.line) { m.map.removeLayer(m.line); m.line = null; }
+        if (pts.length === 2) m.line = L.polyline(pts, { color: '#38bdf8', weight: 3, dashArray: '6 6' }).addTo(m.map);
+      }
+      function kLocate(ok, fail) {
+        if (!navigator.geolocation) { fail(); return; }
+        navigator.geolocation.getCurrentPosition(function (p) { ok(p.coords.latitude, p.coords.longitude); }, fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+      }
+      function kPickSet(m, lat, lng) {
+        selectedCoords.lat = lat;
+        selectedCoords.lng = lng;
+        kMark(m, 'me', { lat: lat, lng: lng }, '#38bdf8');
+        byId('mapCoordDisplay').textContent = lat.toFixed(4) + ', ' + lng.toFixed(4);
+      }
+      function kPickOpen() {
+        if (typeof L === 'undefined') { showToast('Xəritə yüklənmədi (internet?)'); return; }
+        var m = kGet('pick', byId('pickMapHost'), 220);
+        if (!m.init) {
+          m.init = true;
+          m.map.on('click', function (e) { kPickSet(m, e.latlng.lat, e.latlng.lng); });
+        }
+        kLocate(function (lat, lng) {
+          kPickSet(m, lat, lng);
+          m.map.setView([lat, lng], 17);
+        }, function () { showToast('GPS tapılmadı. Xəritəyə toxunub yeri seç.'); });
+      }
+      function kTrackAttach(rideId) {
+        var host = byId('trackHost');
+        var ride = state.rides.find(function (r) { return r.id === rideId; });
+        if (!host || !ride || typeof L === 'undefined') return;
+        var m = kGet('track', host, 200), pts = [];
+        if (ride.pickupMode === 'gps' && ride.pickupCoords) {
+          kMark(m, 'p', ride.pickupCoords, '#38bdf8');
+          pts.push([ride.pickupCoords.lat, ride.pickupCoords.lng]);
+        } else { kDrop(m, 'p'); }
+        var l = kLocs[ride.driverId];
+        if (l) { kMark(m, 'd', l, null, true); pts.push([l.lat, l.lng]); } else { kDrop(m, 'd'); }
+        kLine(m, pts);
+        kFit(m, ride.id + ':' + pts.length, pts);
+        var note = byId('trackNote');
+        if (note) note.textContent = l ? '' : 'Sürücünün yeri hələ görünmür';
+      }
+      function kDriverUpdate(driver, ride) {
+        if (typeof L === 'undefined') return;
+        kDC = { d: driver, r: ride };
+        var m = kGet('drv', byId('driverMapHost'), 210), pts = [];
+        if (ride.pickupMode === 'gps' && ride.pickupCoords) {
+          kMark(m, 'p', ride.pickupCoords, '#38bdf8');
+          pts.push([ride.pickupCoords.lat, ride.pickupCoords.lng]);
+        } else { kDrop(m, 'p'); }
+        var l = kLocs[driver.id];
+        if (l) { kMark(m, 'd', l, null, true); pts.push([l.lat, l.lng]); } else { kDrop(m, 'd'); }
+        kLine(m, pts);
+        kFit(m, ride.id + ':' + pts.length, pts);
+      }
+      function kDriverGpsEnsure(drv) {
+        var scr = byId('screen-driver');
+        var on = drv && drv.isOnline && scr && scr.classList.contains('active') && navigator.geolocation;
+        if (!on) {
+          if (kWatch !== null) { navigator.geolocation.clearWatch(kWatch); kWatch = null; kWatchId = null; }
+          return;
+        }
+        if (kWatch !== null && kWatchId === drv.id) return;
+        if (kWatch !== null) navigator.geolocation.clearWatch(kWatch);
+        kWatchId = drv.id;
+        kWatch = navigator.geolocation.watchPosition(function (p) {
+          var now = Date.now();
+          if (now - kLastSend < 4000) return;
+          kLastSend = now;
+          var loc = { lat: p.coords.latitude, lng: p.coords.longitude, t: now };
+          kLocs[kWatchId] = loc;
+          if (fbOn()) fetch(fbU('/loc/' + kWatchId), { method: 'PUT', body: JSON.stringify(loc) }).catch(function () {});
+          if (kDC) kDriverUpdate(kDC.d, kDC.r);
+        }, function () {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+      }
+
       function setPickupMode(mode) {
         pickupMode = mode;
         byId('optPickupGps').classList.toggle('selected', mode === 'gps');
@@ -2294,6 +2366,8 @@
               ? (liveDrv ? liveDrv.name : 'Sürücü') + ' əvvəlki gedişdədir (növbədə)'
               : (liveDrv ? liveDrv.name : 'Sürücü') + ' yoldadır';
 
+          var kRid = liveRide.id;
+          setTimeout(function () { kTrackAttach(kRid); }, 0);
           liveMapHtml =
             '<div class="card" style="margin-bottom:10px;">' +
               '<div class="ride-item-head">' +
@@ -2301,34 +2375,14 @@
                 '<span class="badge badge-green">' + escapeHtml(statusNote) + '</span>' +
               '</div>' +
               '<div class="map-container">' +
-                '<svg class="passenger-live-map-svg" viewBox="0 0 360 162" xmlns="http://www.w3.org/2000/svg">' +
-                  '<rect width="360" height="162" fill="#0c1016"></rect>' +
-                  '<path d="M0 88 Q 120 80 215 92 T 360 76" stroke="#1f2937" stroke-width="13" fill="none"></path>' +
-                  '<path d="M0 88 Q 120 80 215 92 T 360 76" stroke="#374151" stroke-width="1.5" stroke-dasharray="6 6" fill="none"></path>' +
-                  '<path d="M112 0 L 148 162" stroke="#1f2937" stroke-width="9" fill="none"></path>' +
-                  '<path d="M262 0 L 240 162" stroke="#1f2937" stroke-width="8" fill="none"></path>' +
-                  '<polyline points="' + carX.toFixed(1) + ',' + carY.toFixed(1) + ' ' + pX.toFixed(1) + ',' + pY.toFixed(1) + ' ' + dX.toFixed(1) + ',' + dY.toFixed(1) + '" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-dasharray="5 5" opacity="0.8"></polyline>' +
-                  '<g transform="translate(' + carX.toFixed(1) + ', ' + carY.toFixed(1) + ')">' +
-                    '<circle r="16" fill="rgba(34, 197, 94, 0.18)"></circle>' +
-                    '<circle r="12" fill="#141416" stroke="#22c55e" stroke-width="2"></circle>' +
-                    '<text y="4" text-anchor="middle" font-size="12">🚕</text>' +
-                  '</g>' +
-                  '<g transform="translate(' + pX.toFixed(1) + ', ' + pY.toFixed(1) + ')">' +
-                    '<circle r="14" fill="rgba(56, 189, 248, 0.22)"></circle>' +
-                    '<circle r="6" fill="#38bdf8" stroke="#082f49" stroke-width="2"></circle>' +
-                  '</g>' +
-                  '<g transform="translate(' + dX.toFixed(1) + ', ' + dY.toFixed(1) + ')">' +
-                    '<circle r="14" fill="rgba(245, 158, 11, 0.22)"></circle>' +
-                    '<circle r="6" fill="#f59e0b" stroke="#451a03" stroke-width="2"></circle>' +
-                  '</g>' +
-                '</svg>' +
+                '<div id="trackHost"></div>' +
                 '<div class="map-bar">' +
                   '<div class="map-legend">' +
                     '<span class="legend-item">🚕 Sürücü</span>' +
                     '<span class="legend-item"><i class="legend-dot" style="background:#38bdf8;"></i>Sən</span>' +
-                    '<span class="legend-item"><i class="legend-dot" style="background:#f59e0b;"></i>Gedəcəyin yer</span>' +
+                    
                   '</div>' +
-                  '<span class="coord-text">' + drvCoords.lat.toFixed(4) + ', ' + drvCoords.lng.toFixed(4) + '</span>' +
+                  '<span class="coord-text" id="trackNote"></span>' +
                 '</div>' +
               '</div>' +
             '</div>';
@@ -2715,33 +2769,16 @@
           badgeEl.className = 'badge ' + (ride.status === 'active' ? 'badge-green' : ride.status === 'queued' ? 'badge-blue' : 'badge-amber');
         }
 
-        var carCoords = driver.coords || { lat: 40.4060, lng: 49.8620 };
-        var pickupCoords = ride.pickupCoords || hashStringToCoords(ride.pickupLabel || 'A', 0, 0);
-        var dropCoords = ride.dropoffCoords || hashStringToCoords(ride.dropoffLabel || 'B', 0.0025, 0.0035);
+        var pickupCoords = ride.pickupCoords || { lat: 0, lng: 0 };
+        kDriverUpdate(driver, ride);
 
-        var carX = 64;
-        var carY = 132;
-        var pX = 132 + ((pickupCoords.lng * 10000) % 50) - 25;
-        var pY = 96 + ((pickupCoords.lat * 10000) % 30) - 15;
-        var dX = 276 + ((dropCoords.lng * 10000) % 36) - 18;
-        var dY = 62 + ((dropCoords.lat * 10000) % 30) - 15;
-
-        pX = Math.max(95, Math.min(230, pX));
-        pY = Math.max(45, Math.min(145, pY));
-        dX = Math.max(240, Math.min(325, dX));
-        dY = Math.max(40, Math.min(135, dY));
-
-        byId('pinDriverCar').setAttribute('transform', 'translate(' + carX.toFixed(1) + ', ' + carY.toFixed(1) + ')');
-        byId('pinPickup').setAttribute('transform', 'translate(' + pX.toFixed(1) + ', ' + pY.toFixed(1) + ')');
-        byId('pinDropoff').setAttribute('transform', 'translate(' + dX.toFixed(1) + ', ' + dY.toFixed(1) + ')');
-        byId('driverRouteLine').setAttribute('points', carX + ',' + carY + ' ' + pX + ',' + pY + ' ' + dX + ',' + dY);
-
-        byId('driverMapCoords').textContent = pickupCoords.lat.toFixed(4) + ', ' + pickupCoords.lng.toFixed(4);
+        byId('driverMapCoords').textContent = ride.pickupMode === 'gps' ? pickupCoords.lat.toFixed(4) + ', ' + pickupCoords.lng.toFixed(4) : 'Ünvan yazılıb';
         byId('driverMapSummary').innerHTML =
           '<div><b>Müştəri:</b> ' + escapeHtml(ride.passengerName || 'Müştəri') + (ride.passengerPhone ? ' (' + escapeHtml(ride.passengerPhone) + ')' : '') + '</div>' +
           '<div><b>A:</b> ' + escapeHtml(ride.pickupLabel) + ' → <b>B:</b> ' + escapeHtml(ride.dropoffLabel) + ' • 1 ₼</div>';
 
         var openBtn = byId('btnOpenExternalMap');
+        openBtn.style.display = ride.pickupMode === 'gps' ? '' : 'none';
         openBtn.onclick = function () {
           var query = encodeURIComponent(pickupCoords.lat.toFixed(5) + ',' + pickupCoords.lng.toFixed(5));
           window.open('https://www.google.com/maps/search/?api=1&query=' + query, '_blank', 'noopener');
@@ -2757,6 +2794,7 @@
         var drv = getCurrentDriver();
         if (!drv) return;
         switcher.value = drv.id;
+        kDriverGpsEnsure(drv);
 
         var onlineBadge = byId('driverOnlineBadge');
         onlineBadge.textContent = drv.isOnline ? 'Onlayn' : 'Xətdə deyil';
@@ -2862,35 +2900,7 @@
                   '<div style="font-weight:800;font-size:14px;">' + escapeHtml(r.passengerName) + (r.passengerPhone ? ' • ' + escapeHtml(r.passengerPhone) : '') + '</div>' +
                   '<span class="badge badge-amber">Yeni • 1 ₼</span>' +
                 '</div>' +
-                '<div class="map-container">' +
-                  '<svg class="incoming-map-svg" viewBox="0 0 360 148" xmlns="http://www.w3.org/2000/svg">' +
-                    '<rect width="360" height="148" fill="#0c1016"></rect>' +
-                    '<path d="M0 80 Q 120 74 210 84 T 360 72" stroke="#1f2937" stroke-width="12" fill="none"></path>' +
-                    '<path d="M0 80 Q 120 74 210 84 T 360 72" stroke="#374151" stroke-width="1.5" stroke-dasharray="6 6" fill="none"></path>' +
-                    '<path d="M110 0 L 146 148" stroke="#1f2937" stroke-width="9" fill="none"></path>' +
-                    '<path d="M262 0 L 240 148" stroke="#1f2937" stroke-width="7" fill="none"></path>' +
-                    '<polyline points="' + carX + ',' + carY + ' ' + pX.toFixed(1) + ',' + pY.toFixed(1) + ' ' + dX.toFixed(1) + ',' + dY.toFixed(1) + '" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5 5" opacity="0.75"></polyline>' +
-                    '<g transform="translate(' + carX + ', ' + carY + ')">' +
-                      '<circle r="13" fill="#141416" stroke="#22c55e" stroke-width="2"></circle>' +
-                      '<text y="4" text-anchor="middle" font-size="11">🚕</text>' +
-                    '</g>' +
-                    '<g transform="translate(' + pX.toFixed(1) + ', ' + pY.toFixed(1) + ')">' +
-                      '<circle r="13" fill="rgba(56, 189, 248, 0.22)"></circle>' +
-                      '<circle r="6" fill="#38bdf8" stroke="#082f49" stroke-width="2"></circle>' +
-                    '</g>' +
-                    '<g transform="translate(' + dX.toFixed(1) + ', ' + dY.toFixed(1) + ')">' +
-                      '<circle r="13" fill="rgba(245, 158, 11, 0.22)"></circle>' +
-                      '<circle r="6" fill="#f59e0b" stroke="#451a03" stroke-width="2"></circle>' +
-                    '</g>' +
-                  '</svg>' +
-                  '<div class="map-bar">' +
-                    '<div class="map-legend">' +
-                      '<span class="legend-item"><i class="legend-dot" style="background:#38bdf8;"></i>Müştəri</span>' +
-                      '<span class="legend-item"><i class="legend-dot" style="background:#f59e0b;"></i>Gedəcəyi yer</span>' +
-                    '</div>' +
-                    '<span class="coord-text">' + dropCoords.lat.toFixed(4) + ', ' + dropCoords.lng.toFixed(4) + '</span>' +
-                  '</div>' +
-                '</div>' +
+                '<div class="status-route" style="margin-bottom:6px;"><div><b>Yer:</b> ' + (r.pickupMode === 'gps' ? 'GPS ilə göndərilib 📍' : 'Ünvan yazılıb') + '</div></div>' +
                 '<div class="status-route">' +
                   '<div><b>A (Götürülmə):</b> ' + escapeHtml(r.pickupLabel) + '</div>' +
                   '<div><b>B (Gedəcəyi yer):</b> ' + escapeHtml(r.dropoffLabel) + '</div>' +
@@ -3304,20 +3314,8 @@
         });
 
         // Passenger Pickup options
-        byId('optPickupGps').addEventListener('click', function () { setPickupMode('gps'); });
+        byId('optPickupGps').addEventListener('click', function () { setPickupMode('gps'); kPickOpen(); });
         byId('optPickupManual').addEventListener('click', function () { setPickupMode('manual'); });
-
-        // Interactive SVG Map Pin
-        byId('villageMapSvg').addEventListener('click', function (e) {
-          var svg = byId('villageMapSvg');
-          var rect = svg.getBoundingClientRect();
-          var x = Math.max(16, Math.min(344, ((e.clientX - rect.left) / rect.width) * 360));
-          var y = Math.max(16, Math.min(154, ((e.clientY - rect.top) / rect.height) * 170));
-          byId('mapPin').setAttribute('transform', 'translate(' + x.toFixed(1) + ', ' + y.toFixed(1) + ')');
-          selectedCoords.lat = 40.4000 + (1 - y / 170) * 0.0200;
-          selectedCoords.lng = 49.8500 + (x / 360) * 0.0350;
-          byId('mapCoordDisplay').textContent = selectedCoords.lat.toFixed(4) + ', ' + selectedCoords.lng.toFixed(4);
-        });
 
         // Quick destination chips
         Array.prototype.forEach.call(document.querySelectorAll('.chip[data-dest]'), function (chip) {
@@ -3359,7 +3357,7 @@
         fbStart();
 
         // Canlı sürücü hərəkəti simulyasiyası (aktiv gediş zamanı koordinatları yeniləyir)
-        if (!driverLiveSimTimer) {
+        if (false && !driverLiveSimTimer) {
           driverLiveSimTimer = setInterval(function () {
             var activeRides = state.rides.filter(function (r) { return r.status === 'active'; });
             if (activeRides.length === 0) return;
